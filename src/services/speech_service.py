@@ -69,21 +69,39 @@ class ServicioVoz:
         self._historial: list[str] = []
         self._detener = threading.Event()
         self._hilo: threading.Thread | None = None
+        self._voz_id: str | None = None
         if self._activa:
+            self._voz_id = self._buscar_voz_espanol()
             self._iniciar_hilo()
 
     def _iniciar_hilo(self) -> None:
         self._hilo = threading.Thread(target=self._bucle, daemon=True)
         self._hilo.start()
 
+    def _buscar_voz_espanol(self) -> str | None:
+        try:
+            motor = pyttsx3.init()
+            try:
+                for voz in motor.getProperty("voices"):
+                    nombre = (voz.name or "").lower()
+                    vid = (voz.id or "").lower()
+                    if "spanish" in nombre or "espan" in nombre or "es-" in vid or "es_" in vid:
+                        return voz.id
+            finally:
+                try:
+                    motor.stop()
+                except Exception:
+                    pass
+                del motor
+        except Exception:
+            return None
+        return None
+
     def _bucle(self) -> None:
-        motor = pyttsx3.init()
-        motor.setProperty("rate", self._velocidad)
-        for voz in motor.getProperty("voices"):
-            nombre = (voz.name or "").lower()
-            if "spanish" in nombre or "espan" in nombre or "es-" in (voz.id or "").lower():
-                motor.setProperty("voice", voz.id)
-                break
+        # pyttsx3 tiene problemas conocidos al reutilizar el mismo motor para
+        # varias locuciones desde un hilo: tras el primer runAndWait, los
+        # siguientes suelen terminar inmediatamente sin hablar. Reinicializamos
+        # el motor por cada mensaje para garantizar que se escuche todo.
         while not self._detener.is_set():
             try:
                 texto = self._cola.get(timeout=0.2)
@@ -91,9 +109,27 @@ class ServicioVoz:
                 continue
             if texto is None:
                 break
+            self._hablar(texto)
+
+    def _hablar(self, texto: str) -> None:
+        try:
+            motor = pyttsx3.init()
+        except Exception:
+            return
+        try:
+            motor.setProperty("rate", self._velocidad)
+            if self._voz_id is not None:
+                try:
+                    motor.setProperty("voice", self._voz_id)
+                except Exception:
+                    pass
+            motor.say(texto)
+            motor.runAndWait()
+        except Exception:
+            pass
+        finally:
             try:
-                motor.say(texto)
-                motor.runAndWait()
+                motor.stop()
             except Exception:
                 pass
 
