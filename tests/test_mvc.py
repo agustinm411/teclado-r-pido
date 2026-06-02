@@ -1,0 +1,224 @@
+"""Pruebas básicas de la capa MVC (no requieren wxPython)."""
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from src.controllers.auth_controller import ControladorAuth
+from src.controllers.practice_controller import ControladorPractica
+from src.controllers.student_controller import ControladorAlumno
+from src.controllers.teacher_controller import ControladorProfesor
+from src.data.lessons import inicializar_lecciones
+from src.models.config_model import ModeloConfiguracion
+from src.models.database import BaseDatos
+from src.models.lesson_model import ModeloLecciones
+from src.models.session_model import ModeloSesiones
+from src.models.user_model import ModeloUsuarios
+from src.services.sound_service import ServicioSonido
+from src.services.speech_service import ServicioVoz, deletrear, nombre_caracter
+
+
+class EntornoMVC:
+    def __init__(self):
+        fd, self.ruta = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.bd = BaseDatos(self.ruta)
+        self.modelo_usuarios = ModeloUsuarios(self.bd)
+        self.modelo_lecciones = ModeloLecciones(self.bd)
+        self.modelo_sesiones = ModeloSesiones(self.bd)
+        self.modelo_config = ModeloConfiguracion(self.bd)
+        inicializar_lecciones(self.modelo_lecciones)
+        self.auth = ControladorAuth(self.modelo_usuarios)
+        self.voz = ServicioVoz(activa=False)
+        self.sonido = ServicioSonido(activo=False)
+
+    def cerrar(self):
+        self.bd.cerrar()
+        os.unlink(self.ruta)
+
+
+class PruebasSintesisDeVoz(unittest.TestCase):
+    def test_caracteres_especiales(self):
+        self.assertEqual(nombre_caracter(" "), "espacio")
+        self.assertEqual(nombre_caracter("ñ"), "eñe")
+        self.assertEqual(nombre_caracter("."), "punto")
+        self.assertEqual(nombre_caracter("a"), "a")
+
+    def test_deletrear(self):
+        self.assertEqual(deletrear("sa."), "s, a, punto")
+        self.assertEqual(deletrear("año"), "a, eñe, o")
+
+    def test_dictado_se_registra(self):
+        voz = ServicioVoz(activa=False)
+        voz.dictar("hola")
+        self.assertTrue(any("Escriba" in m and "h" in m for m in voz.historial))
+
+    def test_anuncio_objetivo_dice_el_texto(self):
+        voz = ServicioVoz(activa=False)
+        voz.anunciar_objetivo("año")
+        # Tres mensajes: introducción, texto natural, deletreo.
+        self.assertEqual(len(voz.historial), 3)
+        self.assertIn("año", voz.historial[1])
+        self.assertIn("eñe", voz.historial[2])
+
+
+class PruebasAuth(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def test_crear_autonomo_y_login(self):
+        r = self.entorno.auth.crear_autonomo("ana", "secreto", "adultos")
+        self.assertTrue(r.ok, r.mensaje)
+        r2 = self.entorno.auth.iniciar_sesion("ana", "secreto")
+        self.assertTrue(r2.ok)
+        self.assertEqual(r2.usuario.nombre, "ana")
+
+    def test_password_corta_rechazada(self):
+        r = self.entorno.auth.crear_autonomo("bob", "12", "adultos")
+        self.assertFalse(r.ok)
+
+    def test_password_4_caracteres_para_ninos(self):
+        prof = self.entorno.auth.crear_profesor("prof1", "claveprof")
+        ctrl = ControladorProfesor(
+            prof.usuario,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+        r = ctrl.crear_alumno("nene", "1234", "ninos")
+        self.assertTrue(r.ok, r.mensaje)
+
+    def test_nombre_duplicado(self):
+        self.entorno.auth.crear_autonomo("ana", "secreto", "adultos")
+        r = self.entorno.auth.crear_autonomo("ana", "otroclave", "adultos")
+        self.assertFalse(r.ok)
+
+
+class PruebasProfesorAlumno(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+        self.profesor = self.entorno.auth.crear_profesor("juan", "claveprof").usuario
+        self.ctrl_prof = ControladorProfesor(
+            self.profesor,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def test_alumnos_de_otro_profesor_invisibles(self):
+        otro = self.entorno.auth.crear_profesor("maria", "claveprof").usuario
+        ctrl_otro = ControladorProfesor(
+            otro,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+        self.ctrl_prof.crear_alumno("alumno1", "1234", "ninos")
+        ctrl_otro.crear_alumno("alumno2", "1234", "ninos")
+        self.assertEqual([a.nombre for a in self.ctrl_prof.listar_mis_alumnos()], ["alumno1"])
+        self.assertEqual([a.nombre for a in ctrl_otro.listar_mis_alumnos()], ["alumno2"])
+
+    def test_profesor_no_puede_tocar_alumno_ajeno(self):
+        otro = self.entorno.auth.crear_profesor("maria", "claveprof").usuario
+        ctrl_otro = ControladorProfesor(
+            otro,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+        ajeno = ctrl_otro.crear_alumno("ajeno", "1234", "ninos").usuario
+        with self.assertRaises(PermissionError):
+            self.ctrl_prof.restablecer_contrasena(ajeno.id, "nueva")
+
+    def test_lecciones_alumno_respetan_habilitacion(self):
+        alumno = self.ctrl_prof.crear_alumno("ali", "1234", "ninos").usuario
+        ctrl_alumno = ControladorAlumno(
+            alumno,
+            self.entorno.modelo_lecciones,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+        )
+        disponibles = ctrl_alumno.lecciones_disponibles()
+        self.assertTrue(len(disponibles) > 0)
+        # Bloquear la primera lección
+        a_bloquear = disponibles[0]
+        self.ctrl_prof.bloquear_leccion(alumno.id, a_bloquear.id, True)
+        nuevas = ctrl_alumno.lecciones_disponibles()
+        self.assertNotIn(a_bloquear.id, [l.id for l in nuevas])
+
+
+class PruebasPractica(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+        self.usuario = self.entorno.auth.crear_autonomo("ana", "secreto", "adultos").usuario
+        self.controlador = ControladorPractica(
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_config,
+            self.entorno.voz,
+            self.entorno.sonido,
+        )
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def _leccion_mini(self):
+        return self.entorno.modelo_lecciones.crear(
+            1, "mini", "ola", "ambos", "test"
+        )
+
+    def test_voz_dicta_al_iniciar(self):
+        leccion = self._leccion_mini()
+        self.controlador.iniciar(leccion, self.usuario.id, "adultos")
+        # La voz debe haber registrado el texto y su deletreo.
+        historial = self.entorno.voz.historial
+        self.assertTrue(any("ola" in m for m in historial))
+        self.assertTrue(any("o, l, a" in m for m in historial))
+
+    def test_aciertos_y_errores(self):
+        leccion = self._leccion_mini()
+        self.controlador.iniciar(leccion, self.usuario.id, "adultos")
+        self.assertEqual(self.controlador.caracter_esperado(), "o")
+        ok, fin = self.controlador.procesar_tecla("o")
+        self.assertTrue(ok)
+        self.assertFalse(fin)
+        ok, fin = self.controlador.procesar_tecla("x")  # error
+        self.assertFalse(ok)
+        ok, fin = self.controlador.procesar_tecla("l")
+        self.assertTrue(ok)
+        ok, fin = self.controlador.procesar_tecla("a")
+        self.assertTrue(ok)
+        self.assertTrue(fin)
+        # La sesión se debe haber registrado.
+        hist = self.entorno.modelo_sesiones.historial(self.usuario.id)
+        self.assertEqual(len(hist), 1)
+        self.assertEqual(hist[0].leccion_id, leccion.id)
+
+    def test_repetir_objetivo_y_siguiente(self):
+        leccion = self._leccion_mini()
+        self.controlador.iniciar(leccion, self.usuario.id, "adultos")
+        antes = len(self.entorno.voz.historial)
+        self.controlador.repetir_siguiente()
+        self.controlador.repetir_objetivo()
+        self.assertGreater(len(self.entorno.voz.historial), antes)
+
+
+if __name__ == "__main__":
+    unittest.main()

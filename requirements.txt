@@ -1,0 +1,4 @@
+wxPython>=4.2.0
+pyttsx3>=2.90
+pygame>=2.5.0
+matplotlib>=3.8.0
