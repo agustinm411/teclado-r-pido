@@ -54,6 +54,8 @@ class VentanaPrincipal(wx.Frame):
         sizer.Add(panel, 1, wx.EXPAND)
         self.SetSizer(sizer, deleteOld=True)
         self.Layout()
+        # Sin un widget con foco, Tab no funciona hasta que el usuario hace clic.
+        wx.CallAfter(panel.SetFocus)
 
     def mostrar_login(self) -> None:
         self.usuario = None

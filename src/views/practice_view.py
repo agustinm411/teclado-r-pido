@@ -99,7 +99,12 @@ class VistaPractica(wx.Panel):
         self.lbl_titulo.SetLabel(estado.leccion.nombre)
         self.txt_objetivo.SetValue(estado.leccion.contenido)
         self._refrescar()
-        self.SetFocus()
+        wx.CallAfter(self.SetFocus)
+
+    def SetFocus(self) -> None:  # noqa: N802 (override de wx)
+        # El panel debe conservar el foco para que EVT_CHAR_HOOK reciba las teclas
+        # sin necesidad de que el usuario haga clic primero.
+        self.SetFocusIgnoringChildren()
 
     # --- eventos ---------------------------------------------------------
 

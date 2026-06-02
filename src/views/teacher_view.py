@@ -63,6 +63,10 @@ class VistaProfesor(wx.Panel):
 
         self.SetSizer(sizer)
 
+    def SetFocus(self) -> None:  # noqa: N802 (override de wx)
+        # Da foco inicial a la lista de alumnos para habilitar la navegación con Tab.
+        self.lista.SetFocus()
+
     def _cargar(self) -> None:
         self._alumnos = self.controlador.listar_mis_alumnos()
         self.lista.Clear()
