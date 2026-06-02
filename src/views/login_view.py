@@ -60,11 +60,6 @@ class VistaLogin(wx.Panel):
             botones.Add(b, 0, wx.ALL, 5)
         sizer.Add(botones, 0, wx.ALL | wx.CENTER, 10)
 
-        self.lbl_estado = wx.StaticText(self, label="")
-        self.lbl_estado.SetFont(fuente_legible(14))
-        etiquetar(self.lbl_estado, "Mensajes de estado")
-        sizer.Add(self.lbl_estado, 0, wx.ALL | wx.CENTER, 10)
-
         self.btn_entrar.Bind(wx.EVT_BUTTON, self._on_entrar)
         self.txt_pwd.Bind(wx.EVT_TEXT_ENTER, self._on_entrar)
         self.btn_autonomo.Bind(wx.EVT_BUTTON, self._on_crear_autonomo)
@@ -122,6 +117,6 @@ class VistaLogin(wx.Panel):
             dialogo.Destroy()
 
     def _anunciar(self, mensaje: str) -> None:
-        self.lbl_estado.SetLabel(mensaje)
+        wx.MessageBox(mensaje, "Aviso", wx.OK | wx.ICON_INFORMATION, self)
         if self.voz is not None:
             self.voz.decir(mensaje)
