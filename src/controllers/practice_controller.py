@@ -1,11 +1,14 @@
 """Controlador de práctica.
 
 Coordina la vista de práctica, el modelo de sesiones y el servicio de voz.
-La voz dicta al usuario el texto objetivo y va anunciando cada carácter
-correcto o erróneo en tiempo real.
+La voz dicta el ejercicio de forma progresiva: en lecciones de caracteres
+anuncia una tecla y espera a que el usuario la pulse antes de dictar la
+siguiente; en lecciones de palabras o frases dicta una unidad completa y
+espera a que el usuario la escriba para continuar con la próxima.
 """
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 
@@ -14,6 +17,66 @@ from src.models.session_model import ModeloSesiones
 from src.models.config_model import ModeloConfiguracion, ConfiguracionAlumno
 from src.services.speech_service import ServicioVoz, nombre_caracter
 from src.services.sound_service import ServicioSonido
+
+
+TIPO_CARACTERES = "caracteres"
+TIPO_PALABRAS = "palabras"
+TIPO_FRASES = "frases"
+
+_CLAVES_FRASES = ("frase", "cuento", "texto", "examen", "velocidad")
+
+INTRODUCCIONES = {
+    TIPO_CARACTERES: "A continuación, escriba las teclas que se le dictan, una por una.",
+    TIPO_PALABRAS: "A continuación, escriba las palabras que se le dictan, una por una.",
+    TIPO_FRASES: "A continuación, escriba las frases que se le dictan, una por una.",
+}
+
+
+def detectar_tipo_ejercicio(leccion: Leccion) -> str:
+    """Clasifica la lección como ejercicio de caracteres, palabras o frases.
+
+    Se apoya en el nombre y la descripción de la lección y, como último
+    recurso, en la puntuación de fin de oración del contenido.
+    """
+    texto = f"{leccion.nombre} {leccion.descripcion or ''}".lower()
+    if any(clave in texto for clave in _CLAVES_FRASES):
+        return TIPO_FRASES
+    if "palabra" in texto:
+        return TIPO_PALABRAS
+    if re.search(r"[.?!](?:\s|$)", leccion.contenido):
+        return TIPO_FRASES
+    return TIPO_CARACTERES
+
+
+def segmentar_contenido(contenido: str, tipo: str) -> list[tuple[int, int]]:
+    """Divide el contenido en unidades de dictado como pares (inicio, fin).
+
+    Cada palabra o frase incluye los espacios que la siguen, de modo que la
+    siguiente unidad se dicte recién cuando el usuario terminó la anterior
+    por completo, separador incluido.
+    """
+    if tipo == TIPO_CARACTERES:
+        return [(i, i + 1) for i in range(len(contenido))]
+    if tipo == TIPO_PALABRAS:
+        unidades: list[tuple[int, int]] = []
+        i, n = 0, len(contenido)
+        while i < n:
+            j = i
+            while j < n and not contenido[j].isspace():
+                j += 1
+            while j < n and contenido[j].isspace():
+                j += 1
+            unidades.append((i, j))
+            i = j
+        return unidades
+    unidades = []
+    i = 0
+    for corte in re.finditer(r"[.?!]+\s*", contenido):
+        unidades.append((i, corte.end()))
+        i = corte.end()
+    if i < len(contenido):
+        unidades.append((i, len(contenido)))
+    return unidades
 
 
 @dataclass
@@ -64,6 +127,9 @@ class ControladorPractica:
         self._config: ConfiguracionAlumno | None = None
         self._usuario_id: int | None = None
         self._modo: str = "adultos"
+        self._tipo: str = TIPO_CARACTERES
+        self._unidades: list[tuple[int, int]] = []
+        self._unidad_actual: int = 0
 
     def iniciar(
         self,
@@ -76,7 +142,11 @@ class ControladorPractica:
         self._config = config
         self._usuario_id = usuario_id
         self._modo = modo
-        self.voz.anunciar_objetivo(leccion.contenido)
+        self._tipo = detectar_tipo_ejercicio(leccion)
+        self._unidades = segmentar_contenido(leccion.contenido, self._tipo)
+        self._unidad_actual = 0
+        self.voz.decir(INTRODUCCIONES[self._tipo])
+        self._dictar_unidad_actual()
         return self.estado
 
     def caracter_esperado(self) -> str | None:
@@ -94,17 +164,38 @@ class ControladorPractica:
         if esperado is None:
             return False, True
         correcto = tecla == esperado
+        unidad_completada = False
         if correcto:
             self.estado.aciertos += 1
             self.estado.posicion += 1
             self.sonido.acierto()
+            if self.estado.posicion >= self._fin_unidad_actual():
+                self._unidad_actual += 1
+                unidad_completada = True
         else:
             self.estado.errores += 1
             self.sonido.error()
             self.voz.error(esperado)
         if self.estado.posicion >= self.estado.total:
             self._finalizar()
+        elif unidad_completada:
+            self._dictar_unidad_actual()
         return correcto, self.estado.terminada
+
+    def _fin_unidad_actual(self) -> int:
+        if not self.estado or self._unidad_actual >= len(self._unidades):
+            return self.estado.total if self.estado else 0
+        return self._unidades[self._unidad_actual][1]
+
+    def _dictar_unidad_actual(self) -> None:
+        if not self.estado or self._unidad_actual >= len(self._unidades):
+            return
+        inicio, fin = self._unidades[self._unidad_actual]
+        fragmento = self.estado.leccion.contenido[inicio:fin]
+        if self._tipo == TIPO_CARACTERES:
+            self.voz.dictar_caracter(fragmento)
+        else:
+            self.voz.dictar_unidad(fragmento)
 
     def repetir_siguiente(self) -> None:
         """Vuelve a decir en voz alta el carácter pendiente (atajo de ayuda)."""
@@ -113,8 +204,8 @@ class ControladorPractica:
             self.voz.decir("Siguiente: " + nombre_caracter(esperado))
 
     def repetir_objetivo(self) -> None:
-        if self.estado:
-            self.voz.anunciar_objetivo(self.estado.leccion.contenido)
+        """Repite el dictado de la unidad pendiente (tecla, palabra o frase)."""
+        self._dictar_unidad_actual()
 
     def _finalizar(self) -> None:
         if not self.estado:

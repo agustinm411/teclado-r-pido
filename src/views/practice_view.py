@@ -1,8 +1,9 @@
 """Vista de práctica de mecanografía.
 
 La vista solo presenta el estado; toda la lógica está en
-ControladorPractica. La voz dicta el texto al iniciar, y cada tecla se
-verifica en tiempo real con retroalimentación auditiva.
+ControladorPractica. La voz dicta el ejercicio de forma progresiva
+(tecla por tecla, palabra por palabra o frase por frase según la lección),
+y cada tecla se verifica en tiempo real con retroalimentación auditiva.
 """
 from __future__ import annotations
 
@@ -45,9 +46,10 @@ class VistaPractica(wx.Panel):
         self.lbl_instruccion = wx.StaticText(
             self,
             label=(
-                "Escuche atentamente. La voz le dictará lo que debe escribir. "
-                "Pulse F1 para repetir el texto, F2 para escuchar el siguiente carácter, "
-                "Escape para salir."
+                "Escuche atentamente. La voz le dictará lo que debe escribir y "
+                "esperará a que lo teclee antes de dictar lo siguiente. "
+                "Pulse F1 para repetir lo pendiente, F2 para escuchar el siguiente "
+                "carácter, Escape para salir."
             ),
         )
         self.lbl_instruccion.SetFont(fuente_legible(self._tamano_fuente - 2))

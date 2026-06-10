@@ -184,13 +184,43 @@ class PruebasPractica(unittest.TestCase):
             1, "mini", "ola", "ambos", "test"
         )
 
-    def test_voz_dicta_al_iniciar(self):
+    def test_voz_dicta_caracter_por_caracter(self):
         leccion = self._leccion_mini()
         self.controlador.iniciar(leccion, self.usuario.id, "adultos")
-        # La voz debe haber registrado el texto y su deletreo.
-        historial = self.entorno.voz.historial
-        self.assertTrue(any("ola" in m for m in historial))
-        self.assertTrue(any("o, l, a" in m for m in historial))
+        # Al iniciar solo se dicta el primer carácter, no el texto completo.
+        self.assertEqual(self.entorno.voz.historial[-1], "o")
+        # Un error no avanza el dictado.
+        self.controlador.procesar_tecla("x")
+        self.assertIn("Error", self.entorno.voz.historial[-1])
+        # Al acertar se dicta el siguiente carácter.
+        self.controlador.procesar_tecla("o")
+        self.assertEqual(self.entorno.voz.historial[-1], "l")
+        self.controlador.procesar_tecla("l")
+        self.assertEqual(self.entorno.voz.historial[-1], "a")
+
+    def test_voz_dicta_palabra_por_palabra(self):
+        leccion = self.entorno.modelo_lecciones.crear(
+            1, "Palabras de prueba", "sol mar", "ambos", "palabras frecuentes"
+        )
+        self.controlador.iniciar(leccion, self.usuario.id, "adultos")
+        # Se dicta la primera palabra con su espacio final.
+        self.assertEqual(self.entorno.voz.historial[-1], "sol, espacio")
+        # Mientras no se complete la palabra no se dicta la siguiente.
+        for tecla in "sol":
+            self.controlador.procesar_tecla(tecla)
+        self.assertEqual(self.entorno.voz.historial[-1], "sol, espacio")
+        self.controlador.procesar_tecla(" ")
+        self.assertEqual(self.entorno.voz.historial[-1], "mar")
+
+    def test_voz_dicta_frase_por_frase(self):
+        leccion = self.entorno.modelo_lecciones.crear(
+            1, "Frases de prueba", "Hola. Adiós.", "ambos", "frases cortas"
+        )
+        self.controlador.iniciar(leccion, self.usuario.id, "adultos")
+        self.assertEqual(self.entorno.voz.historial[-1], "Hola., espacio")
+        for tecla in "Hola. ":
+            self.controlador.procesar_tecla(tecla)
+        self.assertEqual(self.entorno.voz.historial[-1], "Adiós.")
 
     def test_aciertos_y_errores(self):
         leccion = self._leccion_mini()

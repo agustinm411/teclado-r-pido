@@ -146,6 +146,24 @@ class ServicioVoz:
             return
         self.decir("Escriba: " + deletrear(texto))
 
+    def dictar_caracter(self, caracter: str) -> None:
+        """Dicta la tecla que el usuario debe pulsar a continuación."""
+        if caracter:
+            self.decir(nombre_caracter(caracter))
+
+    def dictar_unidad(self, texto: str) -> None:
+        """Dicta una palabra o frase, nombrando los espacios finales.
+
+        Por ejemplo, "sol " se dicta como "sol, espacio" para que el usuario
+        sepa que debe pulsar espacio antes de la siguiente unidad.
+        """
+        if not texto:
+            return
+        nucleo = texto.rstrip()
+        partes = [nucleo] if nucleo else []
+        partes.extend(nombre_caracter(c) for c in texto[len(nucleo):])
+        self.decir(", ".join(partes))
+
     def anunciar_objetivo(self, texto: str) -> None:
         """Lee primero el texto natural y luego lo deletrea."""
         if not texto:
