@@ -240,4 +240,8 @@ class ControladorPractica:
             return False
         ppm_min = self._config.ppm_minimo if self._config else 0
         prec_min = self._config.precision_minima if self._config else 0
+        if self._tipo == TIPO_CARACTERES:
+            # En el dictado tecla por tecla el ritmo lo marca la voz, no el
+            # alumno, así que solo se evalúa la precisión.
+            return self.estado.precision_pct >= prec_min
         return self.estado.ppm >= ppm_min and self.estado.precision_pct >= prec_min
