@@ -80,6 +80,14 @@ class PruebasCambioDeVoz(unittest.TestCase):
         voz = ServicioVoz(activa=False)
         self.assertIsInstance(voz.listar_voces(), list)
 
+    def test_voces_32bits_sin_registro_devuelve_lista_vacia(self):
+        # Fuera de Windows (o sin winreg) no hay vista WOW6432Node que leer.
+        from src.services import speech_service
+        if speech_service.winreg is None:
+            self.assertEqual(speech_service._voces_sapi_32bits(), [])
+        else:
+            self.assertIsInstance(speech_service._voces_sapi_32bits(), list)
+
 
 class PruebasPreferencias(unittest.TestCase):
     def setUp(self):

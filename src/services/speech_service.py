@@ -7,6 +7,7 @@ silenciosa a una cola en memoria que se puede inspeccionar en pruebas.
 """
 from __future__ import annotations
 
+import sys
 import threading
 from queue import Queue, Empty
 
@@ -16,6 +17,57 @@ try:
 except Exception:
     pyttsx3 = None
     _PYTTSX3_DISPONIBLE = False
+
+if sys.platform == "win32":
+    try:
+        import winreg
+    except Exception:
+        winreg = None
+else:
+    winreg = None
+
+# Categoría de voces SAPI 5. En Windows de 64 bits existe en dos vistas del
+# registro: la de 64 bits (la única que enumera pyttsx3 desde Python de 64
+# bits) y la de 32 bits, que se materializa bajo WOW6432Node.
+_RUTA_TOKENS_SAPI = r"SOFTWARE\Microsoft\Speech\Voices\Tokens"
+_RAIZ_TOKENS_32BITS = (
+    r"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens"
+)
+
+
+def _voces_sapi_32bits() -> list[tuple[str, str]]:
+    """Enumera las voces SAPI 5 registradas en la vista de 32 bits del registro.
+
+    pyttsx3 sobre Python de 64 bits solo ve las voces de la vista de 64 bits;
+    las instaladas únicamente para aplicaciones de 32 bits viven bajo
+    WOW6432Node y hay que leerlas explícitamente. Devuelve pares (id, nombre)
+    donde el id es la ruta completa del token, utilizable por SAPI.
+    """
+    if winreg is None:
+        return []
+    voces: list[tuple[str, str]] = []
+    try:
+        clave = winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, _RUTA_TOKENS_SAPI, 0,
+            winreg.KEY_READ | winreg.KEY_WOW64_32KEY,
+        )
+    except OSError:
+        return []
+    with clave:
+        for indice in range(winreg.QueryInfoKey(clave)[0]):
+            try:
+                nombre_token = winreg.EnumKey(clave, indice)
+                try:
+                    nombre = winreg.QueryValue(clave, nombre_token)
+                except OSError:
+                    nombre = ""
+                voces.append((
+                    _RAIZ_TOKENS_32BITS + "\\" + nombre_token,
+                    nombre or nombre_token,
+                ))
+            except OSError:
+                continue
+    return voces
 
 
 NOMBRES_CARACTERES = {
@@ -82,8 +134,10 @@ class ServicioVoz:
     def listar_voces(self) -> list[tuple[str, str]]:
         """Devuelve las voces instaladas en el sistema como pares (id, nombre).
 
-        En Windows enumera las voces SAPI 5; en otras plataformas, las del
-        motor que use pyttsx3. Si pyttsx3 no está disponible, lista vacía.
+        En Windows enumera las voces SAPI 5 de 64 y de 32 bits (estas últimas
+        leyendo la vista WOW6432Node del registro, invisible para pyttsx3); en
+        otras plataformas, las del motor que use pyttsx3. Si pyttsx3 no está
+        disponible, lista vacía.
         """
         if not _PYTTSX3_DISPONIBLE:
             return []
@@ -102,6 +156,12 @@ class ServicioVoz:
                 del motor
         except Exception:
             return []
+        # Las voces registradas en ambas vistas comparten el nombre del token
+        # (último tramo de la ruta); solo añadimos las exclusivas de 32 bits.
+        conocidas = {vid.rsplit("\\", 1)[-1].lower() for vid, _ in voces}
+        for vid, nombre in _voces_sapi_32bits():
+            if vid.rsplit("\\", 1)[-1].lower() not in conocidas:
+                voces.append((vid, nombre))
         return voces
 
     def _elegir_voz_inicial(self, preferida: str | None) -> str | None:
@@ -139,6 +199,12 @@ class ServicioVoz:
             self._hablar(texto)
 
     def _hablar(self, texto: str) -> None:
+        if self._voz_id and "wow6432node" in self._voz_id.lower():
+            # pyttsx3 no puede seleccionar estos tokens (su GetVoices solo
+            # enumera la vista de 64 bits); hablamos con SAPI directamente y,
+            # si el motor de la voz no carga, seguimos con la voz por defecto.
+            if self._hablar_sapi_32bits(texto):
+                return
         try:
             motor = pyttsx3.init()
         except Exception:
@@ -159,6 +225,35 @@ class ServicioVoz:
                 motor.stop()
             except Exception:
                 pass
+
+    def _hablar_sapi_32bits(self, texto: str) -> bool:
+        """Habla con SAPI usando un token de la vista de 32 bits del registro.
+
+        Devuelve False si la voz no pudo usarse (por ejemplo, si su motor solo
+        existe como DLL de 32 bits y no puede cargarse en un proceso de 64
+        bits) para que el llamador recurra a la voz por defecto.
+        """
+        try:
+            import comtypes
+            from comtypes.client import CreateObject
+        except Exception:
+            return False
+        try:
+            comtypes.CoInitialize()
+        except Exception:
+            pass
+        try:
+            token = CreateObject("SAPI.SpObjectToken")
+            token.SetId(self._voz_id, "", False)
+            motor = CreateObject("SAPI.SpVoice")
+            motor.Voice = token
+            # SAPI usa un rango -10..10; pyttsx3 mapea sus palabras por minuto
+            # con (velocidad - 200) / 10, así que replicamos esa conversión.
+            motor.Rate = max(-10, min(10, int((self._velocidad - 200) / 10)))
+            motor.Speak(texto)
+            return True
+        except Exception:
+            return False
 
     def decir(self, texto: str) -> None:
         if not texto:
