@@ -10,6 +10,7 @@ from src.controllers.teacher_controller import ControladorProfesor
 from src.models.config_model import ModeloConfiguracion
 from src.models.database import BaseDatos
 from src.models.lesson_model import ModeloLecciones
+from src.models.preferences_model import ModeloPreferencias
 from src.models.session_model import ModeloSesiones
 from src.models.user_model import ModeloUsuarios, Usuario
 from src.services.sound_service import ServicioSonido
@@ -29,12 +30,16 @@ class VentanaPrincipal(wx.Frame):
         self.modelo_lecciones = ModeloLecciones(self.bd)
         self.modelo_sesiones = ModeloSesiones(self.bd)
         self.modelo_config = ModeloConfiguracion(self.bd)
+        self.modelo_preferencias = ModeloPreferencias(self.bd)
 
         from src.data.lessons import inicializar_lecciones
         inicializar_lecciones(self.modelo_lecciones)
 
-        self.voz = ServicioVoz(activa=True)
+        self.voz = ServicioVoz(
+            activa=True, voz_id=self.modelo_preferencias.obtener("voz_id")
+        )
         self.sonido = ServicioSonido(activo=True)
+        self._crear_menu()
 
         self.controlador_auth = ControladorAuth(self.modelo_usuarios)
         self._panel_actual: wx.Window | None = None
@@ -43,6 +48,42 @@ class VentanaPrincipal(wx.Frame):
         self.Bind(wx.EVT_CLOSE, self._on_cerrar)
         self.mostrar_login()
         self.Centre()
+
+    # --- menú -------------------------------------------------------------
+
+    def _crear_menu(self) -> None:
+        menu_opciones = wx.Menu()
+        item_voz = menu_opciones.Append(
+            wx.ID_ANY, "Cambiar &voz…\tCtrl+Shift+V",
+            "Elegir la voz usada para el dictado"
+        )
+        barra = wx.MenuBar()
+        barra.Append(menu_opciones, "&Opciones")
+        self.SetMenuBar(barra)
+        self.Bind(wx.EVT_MENU, self._on_cambiar_voz, item_voz)
+
+    def _on_cambiar_voz(self, _evento) -> None:
+        voces = self.voz.listar_voces()
+        if not voces:
+            wx.MessageBox(
+                "No se encontraron voces instaladas en este equipo.",
+                "Cambiar voz", wx.OK | wx.ICON_INFORMATION, self,
+            )
+            return
+        dialogo = wx.SingleChoiceDialog(
+            self, "Elija la voz para el dictado:", "Cambiar voz",
+            [nombre for _, nombre in voces],
+        )
+        for indice, (vid, _) in enumerate(voces):
+            if vid == self.voz.voz_id:
+                dialogo.SetSelection(indice)
+                break
+        if dialogo.ShowModal() == wx.ID_OK:
+            vid, nombre = voces[dialogo.GetSelection()]
+            self.voz.establecer_voz(vid)
+            self.modelo_preferencias.establecer("voz_id", vid)
+            self.voz.decir("Esta es la nueva voz: " + nombre)
+        dialogo.Destroy()
 
     # --- navegación ------------------------------------------------------
 

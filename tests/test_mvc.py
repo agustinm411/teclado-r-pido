@@ -16,6 +16,7 @@ from src.data.lessons import inicializar_lecciones
 from src.models.config_model import ModeloConfiguracion
 from src.models.database import BaseDatos
 from src.models.lesson_model import ModeloLecciones
+from src.models.preferences_model import ModeloPreferencias
 from src.models.session_model import ModeloSesiones
 from src.models.user_model import ModeloUsuarios
 from src.services.sound_service import ServicioSonido
@@ -64,6 +65,39 @@ class PruebasSintesisDeVoz(unittest.TestCase):
         self.assertEqual(len(voz.historial), 3)
         self.assertIn("año", voz.historial[1])
         self.assertIn("eñe", voz.historial[2])
+
+
+class PruebasCambioDeVoz(unittest.TestCase):
+    def test_establecer_voz(self):
+        voz = ServicioVoz(activa=False)
+        self.assertIsNone(voz.voz_id)
+        voz.establecer_voz("sapi5\\voz_de_prueba")
+        self.assertEqual(voz.voz_id, "sapi5\\voz_de_prueba")
+        voz.establecer_voz(None)
+        self.assertIsNone(voz.voz_id)
+
+    def test_listar_voces_devuelve_lista(self):
+        voz = ServicioVoz(activa=False)
+        self.assertIsInstance(voz.listar_voces(), list)
+
+
+class PruebasPreferencias(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+        self.modelo = ModeloPreferencias(self.entorno.bd)
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def test_clave_inexistente(self):
+        self.assertIsNone(self.modelo.obtener("voz_id"))
+        self.assertEqual(self.modelo.obtener("voz_id", "x"), "x")
+
+    def test_guardar_y_sobrescribir(self):
+        self.modelo.establecer("voz_id", "voz1")
+        self.assertEqual(self.modelo.obtener("voz_id"), "voz1")
+        self.modelo.establecer("voz_id", "voz2")
+        self.assertEqual(self.modelo.obtener("voz_id"), "voz2")
 
 
 class PruebasAuth(unittest.TestCase):

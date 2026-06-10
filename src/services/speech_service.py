@@ -62,7 +62,8 @@ def deletrear(texto: str) -> str:
 class ServicioVoz:
     """Cola de mensajes hablados en un hilo aparte para no bloquear la UI."""
 
-    def __init__(self, activa: bool = True, velocidad: int = 170):
+    def __init__(self, activa: bool = True, velocidad: int = 170,
+                 voz_id: str | None = None):
         self._activa = activa and _PYTTSX3_DISPONIBLE
         self._velocidad = velocidad
         self._cola: Queue[str] = Queue()
@@ -71,22 +72,28 @@ class ServicioVoz:
         self._hilo: threading.Thread | None = None
         self._voz_id: str | None = None
         if self._activa:
-            self._voz_id = self._buscar_voz_espanol()
+            self._voz_id = self._elegir_voz_inicial(voz_id)
             self._iniciar_hilo()
 
     def _iniciar_hilo(self) -> None:
         self._hilo = threading.Thread(target=self._bucle, daemon=True)
         self._hilo.start()
 
-    def _buscar_voz_espanol(self) -> str | None:
+    def listar_voces(self) -> list[tuple[str, str]]:
+        """Devuelve las voces instaladas en el sistema como pares (id, nombre).
+
+        En Windows enumera las voces SAPI 5; en otras plataformas, las del
+        motor que use pyttsx3. Si pyttsx3 no está disponible, lista vacía.
+        """
+        if not _PYTTSX3_DISPONIBLE:
+            return []
+        voces: list[tuple[str, str]] = []
         try:
             motor = pyttsx3.init()
             try:
                 for voz in motor.getProperty("voices"):
-                    nombre = (voz.name or "").lower()
-                    vid = (voz.id or "").lower()
-                    if "spanish" in nombre or "espan" in nombre or "es-" in vid or "es_" in vid:
-                        return voz.id
+                    if voz.id:
+                        voces.append((voz.id, voz.name or voz.id))
             finally:
                 try:
                     motor.stop()
@@ -94,8 +101,28 @@ class ServicioVoz:
                     pass
                 del motor
         except Exception:
-            return None
+            return []
+        return voces
+
+    def _elegir_voz_inicial(self, preferida: str | None) -> str | None:
+        """Usa la voz preferida si sigue instalada; si no, busca una en español."""
+        voces = self.listar_voces()
+        if preferida and any(vid == preferida for vid, _ in voces):
+            return preferida
+        for vid, nombre in voces:
+            nombre = nombre.lower()
+            vid_min = vid.lower()
+            if "spanish" in nombre or "espan" in nombre or "es-" in vid_min or "es_" in vid_min:
+                return vid
         return None
+
+    def establecer_voz(self, voz_id: str | None) -> None:
+        """Cambia la voz del dictado; surte efecto en el siguiente mensaje."""
+        self._voz_id = voz_id
+
+    @property
+    def voz_id(self) -> str | None:
+        return self._voz_id
 
     def _bucle(self) -> None:
         # pyttsx3 tiene problemas conocidos al reutilizar el mismo motor para
