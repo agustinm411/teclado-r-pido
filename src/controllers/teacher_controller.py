@@ -66,6 +66,18 @@ class ControladorProfesor:
     def bloquear_leccion(self, alumno_id: int, leccion_id: int, bloquear: bool = True) -> None:
         self.cambiar_criterios(alumno_id, leccion_id, habilitada=not bloquear)
 
+    def eliminar_alumno(self, alumno_id: int) -> None:
+        self._verificar_alumno(alumno_id)
+        self.modelo_usuarios.eliminar(alumno_id)
+
+    def lecciones_con_config(self, alumno_id: int):
+        alumno = self._verificar_alumno(alumno_id)
+        lecciones = self.modelo_lecciones.listar_por_modo(alumno.modo)
+        return [
+            (lec, self.modelo_config.obtener_o_crear(alumno_id, lec.id))
+            for lec in lecciones
+        ]
+
     def historial_alumno(self, alumno_id: int):
         self._verificar_alumno(alumno_id)
         return self.modelo_sesiones.historial(alumno_id)

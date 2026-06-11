@@ -46,12 +46,23 @@ class VistaProfesor(wx.Panel):
         self.btn_crear = wx.Button(self, label="Crear alumno")
         self.btn_restablecer = wx.Button(self, label="Restablecer contraseña")
         self.btn_historial = wx.Button(self, label="Ver historial")
+        self.btn_lecciones = wx.Button(self, label="Gestionar lecciones")
+        self.btn_eliminar = wx.Button(self, label="Eliminar alumno")
         self.btn_cerrar = wx.Button(self, label="Cerrar sesión")
         etiquetar(self.btn_crear, "Crear un nuevo alumno")
         etiquetar(self.btn_restablecer, "Restablecer la contraseña del alumno seleccionado")
         etiquetar(self.btn_historial, "Ver historial del alumno seleccionado")
+        etiquetar(self.btn_lecciones, "Habilitar o deshabilitar lecciones del alumno seleccionado")
+        etiquetar(self.btn_eliminar, "Eliminar permanentemente el alumno seleccionado")
         etiquetar(self.btn_cerrar, "Cerrar sesión y volver al inicio")
-        for b in (self.btn_crear, self.btn_restablecer, self.btn_historial, self.btn_cerrar):
+        for b in (
+            self.btn_crear,
+            self.btn_restablecer,
+            self.btn_historial,
+            self.btn_lecciones,
+            self.btn_eliminar,
+            self.btn_cerrar,
+        ):
             b.SetFont(fuente_legible(14))
             botones.Add(b, 0, wx.ALL, 5)
         sizer.Add(botones, 0, wx.ALL, 5)
@@ -59,6 +70,8 @@ class VistaProfesor(wx.Panel):
         self.btn_crear.Bind(wx.EVT_BUTTON, self._on_crear)
         self.btn_restablecer.Bind(wx.EVT_BUTTON, self._on_restablecer)
         self.btn_historial.Bind(wx.EVT_BUTTON, self._on_historial)
+        self.btn_lecciones.Bind(wx.EVT_BUTTON, self._on_gestionar_lecciones)
+        self.btn_eliminar.Bind(wx.EVT_BUTTON, self._on_eliminar)
         self.btn_cerrar.Bind(wx.EVT_BUTTON, lambda _e: self.al_cerrar_sesion())
 
         self.SetSizer(sizer)
@@ -132,9 +145,86 @@ class VistaProfesor(wx.Panel):
             mensaje = "\n".join(lineas)
         wx.MessageBox(mensaje, f"Historial de {alumno.nombre}", wx.OK, self)
 
+    def _on_gestionar_lecciones(self, _evento):
+        alumno = self._alumno_seleccionado()
+        if alumno is None:
+            return
+        pares = self.controlador.lecciones_con_config(alumno.id)
+        dialogo = DialogoLecciones(self, alumno.nombre, pares)
+        try:
+            if dialogo.ShowModal() != wx.ID_OK:
+                return
+            cambios = dialogo.cambios()
+        finally:
+            dialogo.Destroy()
+        for leccion_id, habilitada in cambios:
+            self.controlador.bloquear_leccion(alumno.id, leccion_id, bloquear=not habilitada)
+        self._anunciar("Lecciones actualizadas.")
+
+    def _on_eliminar(self, _evento):
+        alumno = self._alumno_seleccionado()
+        if alumno is None:
+            return
+        confirmacion = wx.MessageBox(
+            f"¿Eliminar a {alumno.nombre}? Esta acción no se puede deshacer.",
+            "Confirmar eliminación",
+            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+            self,
+        )
+        if confirmacion != wx.YES:
+            return
+        try:
+            self.controlador.eliminar_alumno(alumno.id)
+            self._cargar()
+            self._anunciar(f"Alumno {alumno.nombre} eliminado.")
+        except Exception as exc:
+            self._anunciar(f"Error: {exc}")
+
     def _anunciar(self, mensaje: str) -> None:
         if self.voz is not None:
             self.voz.decir(mensaje)
+
+
+class DialogoLecciones(wx.Dialog):
+    """Lista todas las lecciones del alumno con casilla para habilitar/deshabilitar."""
+
+    def __init__(self, parent, nombre_alumno: str, pares: list):
+        super().__init__(
+            parent,
+            title=f"Lecciones de {nombre_alumno}",
+            size=(460, 420),
+        )
+        self._pares = pares  # [(Leccion, ConfiguracionAlumno), ...]
+
+        sizer = wx.BoxSizer(wx.VERTICAL)
+
+        instruccion = wx.StaticText(
+            self, label="Marque las lecciones habilitadas para este alumno:"
+        )
+        instruccion.SetFont(fuente_legible(13))
+        sizer.Add(instruccion, 0, wx.ALL, 10)
+
+        etiquetas = [
+            f"Nivel {lec.nivel} — {lec.nombre}" for lec, _cfg in pares
+        ]
+        self.check_list = wx.CheckListBox(self, choices=etiquetas)
+        self.check_list.SetFont(fuente_legible(13))
+        etiquetar(self.check_list, "Lista de lecciones. Use espacio para marcar o desmarcar")
+        for i, (_lec, cfg) in enumerate(pares):
+            self.check_list.Check(i, cfg.habilitada)
+        sizer.Add(self.check_list, 1, wx.EXPAND | wx.ALL, 10)
+
+        sizer.Add(self.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL | wx.EXPAND, 10)
+        self.SetSizer(sizer)
+
+    def cambios(self) -> list[tuple[int, bool]]:
+        """Retorna solo las lecciones cuyo estado cambió como (leccion_id, nuevo_habilitada)."""
+        resultado = []
+        for i, (lec, cfg) in enumerate(self._pares):
+            nuevo = self.check_list.IsChecked(i)
+            if nuevo != cfg.habilitada:
+                resultado.append((lec.id, nuevo))
+        return resultado
 
 
 class DialogoNuevoAlumno(wx.Dialog):

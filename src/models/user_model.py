@@ -93,3 +93,7 @@ class ModeloUsuarios:
             self.bd.conexion.execute(
                 "UPDATE usuarios SET modo = ? WHERE id = ?", (modo, uid)
             )
+
+    def eliminar(self, uid: int) -> None:
+        with self.bd.conexion:
+            self.bd.conexion.execute("DELETE FROM usuarios WHERE id = ?", (uid,))
