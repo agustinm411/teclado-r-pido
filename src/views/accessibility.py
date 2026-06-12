@@ -55,8 +55,13 @@ if wx is not None and hasattr(wx, "Accessible"):
             super().__init__(ventana)
             self._nombre = nombre
 
-        def GetName(self, _child_id):  # noqa: N802 (API de wx)
-            return (wx.ACC_OK, self._nombre)
+        def GetName(self, child_id):  # noqa: N802 (API de wx)
+            # Solo el control en sí (childId 0) lleva el nombre personalizado.
+            # Los hijos (por ejemplo, cada elemento de una lista) deben usar
+            # la implementación estándar para que el lector lea su texto.
+            if child_id == 0:
+                return (wx.ACC_OK, self._nombre)
+            return (wx.ACC_NOT_IMPLEMENTED, "")
 else:
     _AccesibleConNombre = None
 
