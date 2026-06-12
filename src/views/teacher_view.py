@@ -397,23 +397,29 @@ class DialogoEditorEjercicio(wx.Dialog):
         grid = wx.FlexGridSizer(cols=2, hgap=8, vgap=8)
         grid.AddGrowableCol(1)
 
+        # Cada StaticText se crea inmediatamente antes de su control: los
+        # lectores de pantalla asocian la etiqueta visual por orden de creación.
+        grid.Add(wx.StaticText(self, label="Nombre"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.txt_nombre = wx.TextCtrl(self)
+        etiquetar(self.txt_nombre, "Nombre del ejercicio")
+        grid.Add(self.txt_nombre, 1, wx.EXPAND)
+
+        grid.Add(wx.StaticText(self, label="Nivel"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.spn_nivel = wx.SpinCtrl(self, min=1, max=6, initial=1)
+        etiquetar(self.spn_nivel, "Nivel del ejercicio, de 1 a 6")
+        grid.Add(self.spn_nivel, 1, wx.EXPAND)
+
+        grid.Add(wx.StaticText(self, label="Modo"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.cmb_modo = wx.Choice(self, choices=[n for n, _ in self.MODOS])
         self.cmb_modo.SetSelection(0)
-        self.txt_descripcion = wx.TextCtrl(self)
-        etiquetar(self.txt_nombre, "Nombre del ejercicio")
-        etiquetar(self.spn_nivel, "Nivel del ejercicio, de 1 a 6")
         etiquetar(self.cmb_modo, "Modo: niños, adultos o ambos")
+        grid.Add(self.cmb_modo, 1, wx.EXPAND)
+
+        grid.Add(wx.StaticText(self, label="Descripción"), 0, wx.ALIGN_CENTER_VERTICAL)
+        self.txt_descripcion = wx.TextCtrl(self)
         etiquetar(self.txt_descripcion, "Descripción breve del ejercicio")
-        for label, ctrl in (
-            ("Nombre", self.txt_nombre),
-            ("Nivel", self.spn_nivel),
-            ("Modo", self.cmb_modo),
-            ("Descripción", self.txt_descripcion),
-        ):
-            grid.Add(wx.StaticText(self, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
-            grid.Add(ctrl, 1, wx.EXPAND)
+        grid.Add(self.txt_descripcion, 1, wx.EXPAND)
+
         sizer.Add(grid, 0, wx.ALL | wx.EXPAND, 15)
 
         lbl_contenido = wx.StaticText(self, label="Texto que el alumno escribirá:")
@@ -425,6 +431,7 @@ class DialogoEditorEjercicio(wx.Dialog):
         sizer.Add(self.txt_contenido, 1, wx.EXPAND | wx.ALL, 15)
 
         fila_ia = wx.BoxSizer(wx.HORIZONTAL)
+        lbl_tema = wx.StaticText(self, label="Tema")
         self.txt_tema = wx.TextCtrl(self)
         etiquetar(self.txt_tema, "Tema opcional para la generación con IA")
         self.btn_ia = wx.Button(self, label="Generar con IA")
@@ -433,13 +440,13 @@ class DialogoEditorEjercicio(wx.Dialog):
             "Generar el contenido con inteligencia artificial según nivel, "
             "modo y tema. Revíselo antes de guardar",
         )
-        fila_ia.Add(wx.StaticText(self, label="Tema"), 0, wx.ALIGN_CENTER_VERTICAL)
+        fila_ia.Add(lbl_tema, 0, wx.ALIGN_CENTER_VERTICAL)
         fila_ia.Add(self.txt_tema, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         fila_ia.Add(self.btn_ia, 0)
         sizer.Add(fila_ia, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 15)
-        if not controlador.ia_disponible:
-            self.btn_ia.Disable()
-            self.btn_ia.SetLabel("IA no disponible")
+        # El botón queda siempre habilitado: si la IA no está disponible, al
+        # pulsarlo se explica el motivo (un botón deshabilitado es invisible
+        # para la navegación con Tab del lector de pantalla).
         self.btn_ia.Bind(wx.EVT_BUTTON, self._on_generar_ia)
 
         sizer.Add(self.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL | wx.EXPAND, 10)
@@ -471,6 +478,12 @@ class DialogoEditorEjercicio(wx.Dialog):
         evento.Skip()
 
     def _on_generar_ia(self, _evento):
+        if not self.controlador.ia_disponible:
+            wx.MessageBox(
+                self.controlador.motivo_ia_no_disponible() or "IA no disponible.",
+                "IA no disponible", wx.OK | wx.ICON_INFORMATION, self,
+            )
+            return
         modo = self.MODOS[self.cmb_modo.GetSelection()][1]
         # Para el prompt, "ambos" se genera con la pauta de adultos.
         modo_ia = "ninos" if modo == "ninos" else "adultos"

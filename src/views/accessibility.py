@@ -43,13 +43,34 @@ def fuente_legible(tamano: int = TAMANO_FUENTE_DEFECTO):
     )
 
 
+if wx is not None and hasattr(wx, "Accessible"):
+    class _AccesibleConNombre(wx.Accessible):
+        """Expone un nombre accesible vía MSAA/IAccessible.
+
+        SetName por sí solo no siempre llega a NVDA/JAWS en campos de texto
+        y selectores; este objeto garantiza que GetName devuelva la etiqueta.
+        """
+
+        def __init__(self, ventana, nombre: str):
+            super().__init__(ventana)
+            self._nombre = nombre
+
+        def GetName(self, _child_id):  # noqa: N802 (API de wx)
+            return (wx.ACC_OK, self._nombre)
+else:
+    _AccesibleConNombre = None
+
+
 def etiquetar(control, etiqueta: str) -> None:
     """Asigna etiqueta accesible para lectores de pantalla."""
     if wx is None:
         return
     try:
         control.SetName(etiqueta)
-        if hasattr(control, "SetLabel"):
-            pass  # SetName basta para NVDA/JAWS/Narrator.
+        if _AccesibleConNombre is not None and hasattr(control, "SetAccessible"):
+            accesible = _AccesibleConNombre(control, etiqueta)
+            control.SetAccessible(accesible)
+            # wx no retiene el objeto; sin esta referencia lo recolectaría.
+            control._accesible = accesible
     except Exception:
         pass

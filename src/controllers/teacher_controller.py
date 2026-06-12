@@ -123,6 +123,16 @@ class ControladorProfesor:
     def ia_disponible(self) -> bool:
         return self.servicio_ia is not None and self.servicio_ia.disponible
 
+    def motivo_ia_no_disponible(self) -> str | None:
+        if self.ia_disponible:
+            return None
+        if self.servicio_ia is None:
+            return "El servicio de IA no está configurado."
+        return getattr(
+            self.servicio_ia, "motivo_no_disponible",
+            "Funciones de IA no disponibles.",
+        )
+
     def generar_contenido_ia(self, modo: str, nivel: int, tema: str = "") -> str:
         if not self.ia_disponible:
             raise RuntimeError("Funciones de IA no disponibles.")

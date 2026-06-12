@@ -83,8 +83,16 @@ class VentanaPrincipal(wx.Frame):
             clave = dialogo.GetValue().strip()
             self.modelo_preferencias.establecer("openai_api_key", clave)
             self.servicio_ia.establecer_clave(clave or None)
-            estado = "activadas" if self.servicio_ia.disponible else "desactivadas"
-            self.voz.decir(f"Funciones de inteligencia artificial {estado}.")
+            if self.servicio_ia.disponible:
+                self.voz.decir("Funciones de inteligencia artificial activadas.")
+            else:
+                motivo = self.servicio_ia.motivo_no_disponible or ""
+                self.voz.decir(
+                    "Funciones de inteligencia artificial desactivadas. " + motivo
+                )
+                wx.MessageBox(
+                    motivo, "IA no disponible", wx.OK | wx.ICON_INFORMATION, self
+                )
         dialogo.Destroy()
 
     def _on_cambiar_voz(self, _evento) -> None:

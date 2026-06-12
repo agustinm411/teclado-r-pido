@@ -105,6 +105,21 @@ class PruebasServicioIA(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 servicio.generar_ejercicio("adultos", 1)
 
+    def test_motivo_explica_paquete_o_clave(self):
+        from src.services import ai_service
+        original = ai_service._OPENAI_DISPONIBLE
+        try:
+            ai_service._OPENAI_DISPONIBLE = True
+            servicio = ai_service.ServicioIA(api_key=None)
+            servicio._api_key = None  # ignora OPENAI_API_KEY del entorno
+            self.assertIn("clave", servicio.motivo_no_disponible)
+            servicio._api_key = "sk-prueba"
+            self.assertIsNone(servicio.motivo_no_disponible)
+            ai_service._OPENAI_DISPONIBLE = False
+            self.assertIn("openai", servicio.motivo_no_disponible)
+        finally:
+            ai_service._OPENAI_DISPONIBLE = original
+
 
 class PruebasPreferencias(unittest.TestCase):
     def setUp(self):

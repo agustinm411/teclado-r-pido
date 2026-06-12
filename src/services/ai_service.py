@@ -58,6 +58,21 @@ class ServicioIA:
     def disponible(self) -> bool:
         return _OPENAI_DISPONIBLE and bool(self._api_key)
 
+    @property
+    def motivo_no_disponible(self) -> str | None:
+        """Explica por qué la IA está desactivada, o None si está disponible."""
+        if not _OPENAI_DISPONIBLE:
+            return (
+                "El paquete openai no está instalado. "
+                "Instálelo con: pip install openai"
+            )
+        if not self._api_key:
+            return (
+                "Falta la clave de API de OpenAI. Configúrela desde el menú "
+                "Opciones, Clave de OpenAI."
+            )
+        return None
+
     def establecer_clave(self, api_key: str | None) -> None:
         self._api_key = api_key or os.environ.get("OPENAI_API_KEY")
         self._cliente = None
