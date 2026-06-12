@@ -275,10 +275,10 @@ class PruebasEjerciciosProfesor(unittest.TestCase):
         recargado = self.entorno.modelo_lecciones.buscar(sistema.id)
         self.assertEqual(recargado.contenido, "nuevo contenido")
 
-    def test_no_se_puede_eliminar_ejercicio_del_sistema(self):
+    def test_eliminar_ejercicio_del_sistema(self):
         sistema = [e for e in self.ctrl.listar_ejercicios() if e.creada_por is None][0]
-        with self.assertRaises(PermissionError):
-            self.ctrl.eliminar_ejercicio(sistema.id)
+        self.ctrl.eliminar_ejercicio(sistema.id)
+        self.assertIsNone(self.entorno.modelo_lecciones.buscar(sistema.id))
 
     def test_eliminar_ejercicio_propio(self):
         lec = self.ctrl.crear_ejercicio(1, "Borrable", "asdf", "adultos")

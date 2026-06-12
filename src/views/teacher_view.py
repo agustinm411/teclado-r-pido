@@ -274,8 +274,8 @@ class DialogoEjercicios(wx.Dialog):
 
         instruccion = wx.StaticText(
             self,
-            label="Ejercicios disponibles. Los del sistema pueden modificarse "
-            "pero no eliminarse.",
+            label="Ejercicios disponibles. Puede crear, modificar y eliminar "
+            "tanto los suyos como los del sistema.",
         )
         instruccion.SetFont(fuente_legible(13))
         sizer.Add(instruccion, 0, wx.ALL, 10)
@@ -292,7 +292,7 @@ class DialogoEjercicios(wx.Dialog):
         btn_cerrar = wx.Button(self, wx.ID_CLOSE, label="Cerrar")
         etiquetar(self.btn_nuevo, "Crear un ejercicio nuevo, manualmente o con IA")
         etiquetar(self.btn_editar, "Modificar el ejercicio seleccionado")
-        etiquetar(self.btn_eliminar, "Eliminar el ejercicio propio seleccionado")
+        etiquetar(self.btn_eliminar, "Eliminar el ejercicio seleccionado")
         for b in (self.btn_nuevo, self.btn_editar, self.btn_eliminar, btn_cerrar):
             b.SetFont(fuente_legible(13))
             botones.Add(b, 0, wx.ALL, 5)

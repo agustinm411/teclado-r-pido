@@ -21,7 +21,10 @@ except Exception:
 
 from src.services.speech_service import NOMBRES_CARACTERES
 
-MODELO_POR_DEFECTO = "gpt-4o-mini"
+# Modelo único de la aplicación. gpt-4o-mini es rápido y económico, y genera
+# textos cortos de práctica con calidad de sobra. No es configurable por el
+# usuario para mantener un coste y un comportamiento predecibles.
+MODELO = "gpt-4o-mini"
 
 _DESCRIPCION_NIVELES = {
     1: "solo letras de la fila base del teclado (a s d f g h j k l ñ), "
@@ -47,9 +50,8 @@ def _limpiar(texto: str) -> str:
 class ServicioIA:
     """Cliente de la API de OpenAI para generar ejercicios de práctica."""
 
-    def __init__(self, api_key: str | None = None, modelo: str = MODELO_POR_DEFECTO):
+    def __init__(self, api_key: str | None = None):
         self._api_key = api_key or os.environ.get("OPENAI_API_KEY")
-        self._modelo = modelo
         self._cliente = None
 
     @property
@@ -97,7 +99,7 @@ class ServicioIA:
             pedido += f" El tema debe ser: {tema.strip()}."
         try:
             respuesta = self._obtener_cliente().chat.completions.create(
-                model=self._modelo,
+                model=MODELO,
                 messages=[
                     {"role": "system", "content": instrucciones},
                     {"role": "user", "content": pedido},

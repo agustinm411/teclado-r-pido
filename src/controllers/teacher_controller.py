@@ -112,14 +112,9 @@ class ControladorProfesor:
         self.modelo_lecciones.actualizar(leccion_id, **campos)
 
     def eliminar_ejercicio(self, leccion_id: int) -> None:
-        """Solo se pueden eliminar ejercicios propios; los del sistema se editan."""
-        leccion = self.modelo_lecciones.buscar(leccion_id)
-        if leccion is None:
+        """Elimina un ejercicio, sea propio o del sistema."""
+        if self.modelo_lecciones.buscar(leccion_id) is None:
             raise ValueError("El ejercicio no existe.")
-        if leccion.creada_por != self.profesor.id:
-            raise PermissionError(
-                "Solo puede eliminar ejercicios creados por usted."
-            )
         self.modelo_lecciones.eliminar(leccion_id)
 
     # --- inteligencia artificial -------------------------------------------
