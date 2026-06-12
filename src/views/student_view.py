@@ -1,6 +1,8 @@
 """Vista para alumno y usuario autónomo: lista de lecciones e historial."""
 from __future__ import annotations
 
+import threading
+
 import wx
 
 from src.controllers.student_controller import ControladorAlumno
@@ -51,17 +53,25 @@ class VistaAlumno(wx.Panel):
 
         botones = wx.BoxSizer(wx.HORIZONTAL)
         self.btn_practicar = wx.Button(self, label="Practicar")
+        self.btn_ia = wx.Button(self, label="Ejercicio con IA")
         self.btn_historial = wx.Button(self, label="Ver mi progreso")
         self.btn_cerrar = wx.Button(self, label="Cerrar sesión")
         etiquetar(self.btn_practicar, "Iniciar práctica de la lección seleccionada")
+        etiquetar(
+            self.btn_ia,
+            "Crear un ejercicio nuevo con inteligencia artificial y practicarlo",
+        )
         etiquetar(self.btn_historial, "Ver historial de sesiones")
         etiquetar(self.btn_cerrar, "Cerrar sesión y volver al inicio")
-        for b in (self.btn_practicar, self.btn_historial, self.btn_cerrar):
+        for b in (self.btn_practicar, self.btn_ia, self.btn_historial, self.btn_cerrar):
             b.SetFont(fuente_legible(14))
             botones.Add(b, 0, wx.ALL, 5)
         sizer.Add(botones, 0, wx.ALL, 5)
+        if not self.controlador.puede_usar_ia:
+            self.btn_ia.Hide()
 
         self.btn_practicar.Bind(wx.EVT_BUTTON, self._on_practicar)
+        self.btn_ia.Bind(wx.EVT_BUTTON, self._on_ejercicio_ia)
         self.btn_historial.Bind(wx.EVT_BUTTON, self._on_historial)
         self.btn_cerrar.Bind(wx.EVT_BUTTON, lambda _e: self.al_cerrar_sesion())
         self.lista.Bind(wx.EVT_LISTBOX_DCLICK, self._on_practicar)
@@ -86,6 +96,42 @@ class VistaAlumno(wx.Panel):
         if sel == wx.NOT_FOUND or sel >= len(self._lecciones):
             return
         self.al_iniciar_practica(self._lecciones[sel])
+
+    def _on_ejercicio_ia(self, _evento):
+        dialogo = wx.TextEntryDialog(
+            self,
+            "¿Sobre qué tema quiere practicar? Puede dejarlo vacío.",
+            "Ejercicio con IA",
+        )
+        try:
+            if dialogo.ShowModal() != wx.ID_OK:
+                return
+            tema = dialogo.GetValue()
+        finally:
+            dialogo.Destroy()
+        self.btn_ia.Disable()
+        if self.voz is not None:
+            self.voz.decir("Generando ejercicio. Espere un momento.")
+
+        def trabajo():
+            try:
+                leccion = self.controlador.generar_ejercicio_ia(tema)
+                wx.CallAfter(self._ia_lista, leccion, None)
+            except Exception as exc:
+                wx.CallAfter(self._ia_lista, None, str(exc))
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _ia_lista(self, leccion, error):
+        if not self:  # el panel pudo destruirse mientras se generaba
+            return
+        self.btn_ia.Enable()
+        if error is not None:
+            wx.MessageBox(error, "Error de IA", wx.OK | wx.ICON_ERROR, self)
+            if self.voz is not None:
+                self.voz.decir("No se pudo generar el ejercicio.")
+            return
+        self.al_iniciar_practica(leccion)
 
     def _on_historial(self, _evento):
         historial = self.controlador.historial()

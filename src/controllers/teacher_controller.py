@@ -5,7 +5,7 @@ from src.controllers.auth_controller import ControladorAuth, ResultadoAuth
 from src.models.user_model import ModeloUsuarios, Usuario
 from src.models.config_model import ModeloConfiguracion
 from src.models.session_model import ModeloSesiones
-from src.models.lesson_model import ModeloLecciones
+from src.models.lesson_model import ModeloLecciones, Leccion
 
 
 class ControladorProfesor:
@@ -17,6 +17,7 @@ class ControladorProfesor:
         modelo_sesiones: ModeloSesiones,
         modelo_lecciones: ModeloLecciones,
         controlador_auth: ControladorAuth,
+        servicio_ia=None,
     ):
         if profesor.tipo != "profesor":
             raise ValueError("El usuario no es profesor.")
@@ -26,6 +27,7 @@ class ControladorProfesor:
         self.modelo_sesiones = modelo_sesiones
         self.modelo_lecciones = modelo_lecciones
         self.controlador_auth = controlador_auth
+        self.servicio_ia = servicio_ia
 
     def listar_mis_alumnos(self) -> list[Usuario]:
         return self.modelo_usuarios.listar_alumnos(self.profesor.id)
@@ -81,3 +83,56 @@ class ControladorProfesor:
     def historial_alumno(self, alumno_id: int):
         self._verificar_alumno(alumno_id)
         return self.modelo_sesiones.historial(alumno_id)
+
+    # --- ejercicios -------------------------------------------------------
+
+    def listar_ejercicios(self) -> list[Leccion]:
+        return self.modelo_lecciones.listar_todas()
+
+    def crear_ejercicio(
+        self, nivel: int, nombre: str, contenido: str, modo: str, descripcion: str = ""
+    ) -> Leccion:
+        if not nombre.strip() or not contenido.strip():
+            raise ValueError("El nombre y el contenido no pueden estar vacíos.")
+        return self.modelo_lecciones.crear(
+            nivel, nombre.strip(), contenido.strip(), modo, descripcion,
+            creada_por=self.profesor.id,
+        )
+
+    def actualizar_ejercicio(self, leccion_id: int, **campos) -> None:
+        """Modifica un ejercicio propio o del sistema."""
+        if self.modelo_lecciones.buscar(leccion_id) is None:
+            raise ValueError("El ejercicio no existe.")
+        nombre = campos.get("nombre")
+        contenido = campos.get("contenido")
+        if (nombre is not None and not nombre.strip()) or (
+            contenido is not None and not contenido.strip()
+        ):
+            raise ValueError("El nombre y el contenido no pueden estar vacíos.")
+        self.modelo_lecciones.actualizar(leccion_id, **campos)
+
+    def eliminar_ejercicio(self, leccion_id: int) -> None:
+        """Solo se pueden eliminar ejercicios propios; los del sistema se editan."""
+        leccion = self.modelo_lecciones.buscar(leccion_id)
+        if leccion is None:
+            raise ValueError("El ejercicio no existe.")
+        if leccion.creada_por != self.profesor.id:
+            raise PermissionError(
+                "Solo puede eliminar ejercicios creados por usted."
+            )
+        self.modelo_lecciones.eliminar(leccion_id)
+
+    # --- inteligencia artificial -------------------------------------------
+
+    @property
+    def ia_disponible(self) -> bool:
+        return self.servicio_ia is not None and self.servicio_ia.disponible
+
+    def generar_contenido_ia(self, modo: str, nivel: int, tema: str = "") -> str:
+        if not self.ia_disponible:
+            raise RuntimeError("Funciones de IA no disponibles.")
+        return self.servicio_ia.generar_ejercicio(modo, nivel, tema)
+
+    def habilitar_ia_alumno(self, alumno_id: int, habilitar: bool) -> None:
+        self._verificar_alumno(alumno_id)
+        self.modelo_usuarios.establecer_ia(alumno_id, habilitar)

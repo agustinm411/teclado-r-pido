@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     tipo TEXT NOT NULL CHECK (tipo IN ('profesor','alumno','autonomo')),
     modo TEXT CHECK (modo IN ('ninos','adultos')),
     profesor_id INTEGER,
+    ia_habilitada INTEGER NOT NULL DEFAULT 0,
     fecha_creacion TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (profesor_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
@@ -28,7 +29,8 @@ CREATE TABLE IF NOT EXISTS lecciones (
     nombre TEXT NOT NULL,
     contenido TEXT NOT NULL,
     modo TEXT NOT NULL CHECK (modo IN ('ninos','adultos','ambos')),
-    descripcion TEXT
+    descripcion TEXT,
+    creada_por INTEGER REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS configuracion_alumno (
@@ -88,6 +90,25 @@ class BaseDatos:
     def _crear_esquema(self) -> None:
         with self.conexion:
             self.conexion.executescript(ESQUEMA)
+        self._migrar()
+
+    def _migrar(self) -> None:
+        """Añade columnas nuevas a bases de datos creadas con esquemas previos."""
+        migraciones = [
+            ("usuarios", "ia_habilitada",
+             "ALTER TABLE usuarios ADD COLUMN ia_habilitada INTEGER NOT NULL DEFAULT 0"),
+            ("lecciones", "creada_por",
+             "ALTER TABLE lecciones ADD COLUMN creada_por INTEGER "
+             "REFERENCES usuarios(id) ON DELETE CASCADE"),
+        ]
+        for tabla, columna, sentencia in migraciones:
+            existentes = {
+                fila["name"]
+                for fila in self.conexion.execute(f"PRAGMA table_info({tabla})")
+            }
+            if columna not in existentes:
+                with self.conexion:
+                    self.conexion.execute(sentencia)
 
     def cerrar(self) -> None:
         self.conexion.close()

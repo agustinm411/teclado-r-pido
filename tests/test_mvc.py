@@ -89,6 +89,23 @@ class PruebasCambioDeVoz(unittest.TestCase):
             self.assertIsInstance(speech_service._voces_sapi_32bits(), list)
 
 
+class PruebasServicioIA(unittest.TestCase):
+    def test_limpiar_filtra_caracteres_no_dictables(self):
+        from src.services.ai_service import _limpiar
+        # Comillas envolventes, saltos de línea y emojis se descartan.
+        self.assertEqual(_limpiar('"hola   mundo"'), "hola mundo")
+        self.assertEqual(_limpiar("línea1\nlínea2"), "línea1 línea2")
+        self.assertEqual(_limpiar("año 🚀 nuevo"), "año nuevo")
+
+    def test_no_disponible_sin_clave(self):
+        from src.services.ai_service import ServicioIA
+        servicio = ServicioIA(api_key=None)
+        # Sin clave (y, en CI, sin variable de entorno) no está disponible.
+        if not servicio.disponible:
+            with self.assertRaises(RuntimeError):
+                servicio.generar_ejercicio("adultos", 1)
+
+
 class PruebasPreferencias(unittest.TestCase):
     def setUp(self):
         self.entorno = EntornoMVC()
@@ -205,6 +222,152 @@ class PruebasProfesorAlumno(unittest.TestCase):
         self.ctrl_prof.bloquear_leccion(alumno.id, a_bloquear.id, True)
         nuevas = ctrl_alumno.lecciones_disponibles()
         self.assertNotIn(a_bloquear.id, [l.id for l in nuevas])
+
+
+class ServicioIAFalso:
+    """Doble de prueba: simula el servicio de IA sin tocar la red."""
+
+    def __init__(self, disponible=True, texto="sol mar luz"):
+        self._disponible = disponible
+        self._texto = texto
+        self.llamadas = []
+
+    @property
+    def disponible(self):
+        return self._disponible
+
+    def generar_ejercicio(self, modo, nivel, tema=""):
+        self.llamadas.append((modo, nivel, tema))
+        return self._texto
+
+
+class PruebasEjerciciosProfesor(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+        self.profesor = self.entorno.auth.crear_profesor("juan", "claveprof").usuario
+        self.ia = ServicioIAFalso()
+        self.ctrl = ControladorProfesor(
+            self.profesor,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+            servicio_ia=self.ia,
+        )
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def test_crear_ejercicio_propio_aparece_en_listado(self):
+        lec = self.ctrl.crear_ejercicio(2, "Mío", "asdf jklñ", "adultos", "desc")
+        self.assertEqual(lec.creada_por, self.profesor.id)
+        nombres = [e.nombre for e in self.ctrl.listar_ejercicios()]
+        self.assertIn("Mío", nombres)
+
+    def test_crear_ejercicio_rechaza_vacio(self):
+        with self.assertRaises(ValueError):
+            self.ctrl.crear_ejercicio(1, "  ", "", "adultos")
+
+    def test_modificar_ejercicio_del_sistema(self):
+        sistema = [e for e in self.ctrl.listar_ejercicios() if e.creada_por is None][0]
+        self.ctrl.actualizar_ejercicio(sistema.id, contenido="nuevo contenido")
+        recargado = self.entorno.modelo_lecciones.buscar(sistema.id)
+        self.assertEqual(recargado.contenido, "nuevo contenido")
+
+    def test_no_se_puede_eliminar_ejercicio_del_sistema(self):
+        sistema = [e for e in self.ctrl.listar_ejercicios() if e.creada_por is None][0]
+        with self.assertRaises(PermissionError):
+            self.ctrl.eliminar_ejercicio(sistema.id)
+
+    def test_eliminar_ejercicio_propio(self):
+        lec = self.ctrl.crear_ejercicio(1, "Borrable", "asdf", "adultos")
+        self.ctrl.eliminar_ejercicio(lec.id)
+        self.assertIsNone(self.entorno.modelo_lecciones.buscar(lec.id))
+
+    def test_generar_contenido_ia_usa_servicio(self):
+        texto = self.ctrl.generar_contenido_ia("ninos", 1, "animales")
+        self.assertEqual(texto, "sol mar luz")
+        self.assertEqual(self.ia.llamadas, [("ninos", 1, "animales")])
+
+    def test_ia_no_disponible_sin_servicio(self):
+        ctrl = ControladorProfesor(
+            self.profesor,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+        self.assertFalse(ctrl.ia_disponible)
+        with self.assertRaises(RuntimeError):
+            ctrl.generar_contenido_ia("adultos", 1)
+
+
+class PruebasIAAlumno(unittest.TestCase):
+    def setUp(self):
+        self.entorno = EntornoMVC()
+        self.profesor = self.entorno.auth.crear_profesor("juan", "claveprof").usuario
+        self.ctrl_prof = ControladorProfesor(
+            self.profesor,
+            self.entorno.modelo_usuarios,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            self.entorno.modelo_lecciones,
+            self.entorno.auth,
+        )
+        self.alumno = self.ctrl_prof.crear_alumno("ali", "1234", "ninos").usuario
+
+    def tearDown(self):
+        self.entorno.cerrar()
+
+    def _ctrl_alumno(self, ia=None):
+        # Relee el alumno para reflejar cambios de ia_habilitada.
+        alumno = self.entorno.modelo_usuarios.buscar_por_id(self.alumno.id)
+        return ControladorAlumno(
+            alumno,
+            self.entorno.modelo_lecciones,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            servicio_ia=ia,
+        )
+
+    def test_alumno_sin_permiso_no_usa_ia(self):
+        ctrl = self._ctrl_alumno(ServicioIAFalso())
+        self.assertFalse(ctrl.puede_usar_ia)
+        with self.assertRaises(PermissionError):
+            ctrl.generar_ejercicio_ia()
+
+    def test_profesor_habilita_ia_y_alumno_la_usa(self):
+        self.ctrl_prof.habilitar_ia_alumno(self.alumno.id, True)
+        ctrl = self._ctrl_alumno(ServicioIAFalso(texto="gato pato"))
+        self.assertTrue(ctrl.puede_usar_ia)
+        leccion = ctrl.generar_ejercicio_ia("animales")
+        self.assertEqual(leccion.contenido, "gato pato")
+        self.assertEqual(leccion.creada_por, self.alumno.id)
+
+    def test_ejercicio_de_alumno_no_aparece_en_listados(self):
+        self.ctrl_prof.habilitar_ia_alumno(self.alumno.id, True)
+        ctrl = self._ctrl_alumno(ServicioIAFalso())
+        ctrl.generar_ejercicio_ia()
+        # No debe colarse en las lecciones disponibles ni en las del profesor.
+        nombres = [l.nombre for l in ctrl.lecciones_disponibles()]
+        self.assertNotIn("Ejercicio con IA", nombres)
+        self.assertNotIn(
+            "Ejercicio con IA",
+            [e.nombre for e in self.ctrl_prof.listar_ejercicios()],
+        )
+
+    def test_autonomo_usa_ia_si_servicio_disponible(self):
+        autonomo = self.entorno.auth.crear_autonomo("leo", "secreto", "adultos").usuario
+        ctrl = ControladorAlumno(
+            autonomo,
+            self.entorno.modelo_lecciones,
+            self.entorno.modelo_config,
+            self.entorno.modelo_sesiones,
+            servicio_ia=ServicioIAFalso(),
+        )
+        self.assertTrue(ctrl.puede_usar_ia)
 
 
 class PruebasPractica(unittest.TestCase):

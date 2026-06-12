@@ -15,6 +15,7 @@ class Usuario:
     modo: str | None
     profesor_id: int | None
     fecha_creacion: str
+    ia_habilitada: bool = False
 
 
 class ModeloUsuarios:
@@ -29,6 +30,7 @@ class ModeloUsuarios:
             modo=fila["modo"],
             profesor_id=fila["profesor_id"],
             fecha_creacion=fila["fecha_creacion"],
+            ia_habilitada=bool(fila["ia_habilitada"]),
         )
 
     def crear(
@@ -86,6 +88,13 @@ class ModeloUsuarios:
             self.bd.conexion.execute(
                 "UPDATE usuarios SET hash_contrasena = ?, salt = ? WHERE id = ?",
                 (h, salt, uid),
+            )
+
+    def establecer_ia(self, uid: int, habilitada: bool) -> None:
+        with self.bd.conexion:
+            self.bd.conexion.execute(
+                "UPDATE usuarios SET ia_habilitada = ? WHERE id = ?",
+                (int(habilitada), uid),
             )
 
     def cambiar_modo(self, uid: int, modo: str) -> None:

@@ -13,6 +13,7 @@ from src.models.lesson_model import ModeloLecciones
 from src.models.preferences_model import ModeloPreferencias
 from src.models.session_model import ModeloSesiones
 from src.models.user_model import ModeloUsuarios, Usuario
+from src.services.ai_service import ServicioIA
 from src.services.sound_service import ServicioSonido
 from src.services.speech_service import ServicioVoz
 from src.views.login_view import VistaLogin
@@ -39,6 +40,9 @@ class VentanaPrincipal(wx.Frame):
             activa=True, voz_id=self.modelo_preferencias.obtener("voz_id")
         )
         self.sonido = ServicioSonido(activo=True)
+        self.servicio_ia = ServicioIA(
+            api_key=self.modelo_preferencias.obtener("openai_api_key")
+        )
         self._crear_menu()
 
         self.controlador_auth = ControladorAuth(self.modelo_usuarios)
@@ -57,10 +61,31 @@ class VentanaPrincipal(wx.Frame):
             wx.ID_ANY, "Cambiar &voz…\tCtrl+Shift+V",
             "Elegir la voz usada para el dictado"
         )
+        item_ia = menu_opciones.Append(
+            wx.ID_ANY, "Clave de &OpenAI…",
+            "Configurar la clave de API para los ejercicios con IA"
+        )
         barra = wx.MenuBar()
         barra.Append(menu_opciones, "&Opciones")
         self.SetMenuBar(barra)
         self.Bind(wx.EVT_MENU, self._on_cambiar_voz, item_voz)
+        self.Bind(wx.EVT_MENU, self._on_clave_openai, item_ia)
+
+    def _on_clave_openai(self, _evento) -> None:
+        dialogo = wx.TextEntryDialog(
+            self,
+            "Pegue la clave de API de OpenAI (en blanco para usar la variable "
+            "de entorno OPENAI_API_KEY):",
+            "Clave de OpenAI",
+            self.modelo_preferencias.obtener("openai_api_key") or "",
+        )
+        if dialogo.ShowModal() == wx.ID_OK:
+            clave = dialogo.GetValue().strip()
+            self.modelo_preferencias.establecer("openai_api_key", clave)
+            self.servicio_ia.establecer_clave(clave or None)
+            estado = "activadas" if self.servicio_ia.disponible else "desactivadas"
+            self.voz.decir(f"Funciones de inteligencia artificial {estado}.")
+        dialogo.Destroy()
 
     def _on_cambiar_voz(self, _evento) -> None:
         voces = self.voz.listar_voces()
@@ -118,6 +143,7 @@ class VentanaPrincipal(wx.Frame):
                 self.modelo_sesiones,
                 self.modelo_lecciones,
                 self.controlador_auth,
+                servicio_ia=self.servicio_ia,
             )
             panel = VistaProfesor(
                 self, controlador, al_cerrar_sesion=self.mostrar_login, voz=self.voz
@@ -128,6 +154,7 @@ class VentanaPrincipal(wx.Frame):
                 self.modelo_lecciones,
                 self.modelo_config,
                 self.modelo_sesiones,
+                servicio_ia=self.servicio_ia,
             )
             panel = VistaAlumno(
                 self,
