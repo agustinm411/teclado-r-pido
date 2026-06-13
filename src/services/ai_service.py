@@ -21,10 +21,9 @@ except Exception:
 
 from src.services.speech_service import NOMBRES_CARACTERES
 
-# Modelo único de la aplicación. gpt-4o-mini es rápido y económico, y genera
-# textos cortos de práctica con calidad de sobra. No es configurable por el
-# usuario para mantener un coste y un comportamiento predecibles.
-MODELO = "gpt-4o-mini"
+# Modelo único de la aplicación. No es configurable por el usuario para
+# mantener un coste y un comportamiento predecibles.
+MODELO = "gpt-5.4-mini"
 
 _DESCRIPCION_NIVELES = {
     1: "solo letras de la fila base del teclado (a s d f g h j k l ñ), "
