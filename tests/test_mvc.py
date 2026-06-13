@@ -107,18 +107,18 @@ class PruebasServicioIA(unittest.TestCase):
 
     def test_motivo_explica_paquete_o_clave(self):
         from src.services import ai_service
-        original = ai_service._OPENAI_DISPONIBLE
+        original = ai_service._GEMINI_DISPONIBLE
         try:
-            ai_service._OPENAI_DISPONIBLE = True
+            ai_service._GEMINI_DISPONIBLE = True
             servicio = ai_service.ServicioIA(api_key=None)
-            servicio._api_key = None  # ignora OPENAI_API_KEY del entorno
+            servicio._api_key = None  # ignora GEMINI_API_KEY del entorno
             self.assertIn("clave", servicio.motivo_no_disponible)
-            servicio._api_key = "sk-prueba"
+            servicio._api_key = "clave-prueba"
             self.assertIsNone(servicio.motivo_no_disponible)
-            ai_service._OPENAI_DISPONIBLE = False
-            self.assertIn("openai", servicio.motivo_no_disponible)
+            ai_service._GEMINI_DISPONIBLE = False
+            self.assertIn("google-genai", servicio.motivo_no_disponible)
         finally:
-            ai_service._OPENAI_DISPONIBLE = original
+            ai_service._GEMINI_DISPONIBLE = original
 
 
 class PruebasPreferencias(unittest.TestCase):

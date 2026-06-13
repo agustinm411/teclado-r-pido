@@ -41,7 +41,7 @@ class VentanaPrincipal(wx.Frame):
         )
         self.sonido = ServicioSonido(activo=True)
         self.servicio_ia = ServicioIA(
-            api_key=self.modelo_preferencias.obtener("openai_api_key")
+            api_key=self.modelo_preferencias.obtener("gemini_api_key")
         )
         self._crear_menu()
 
@@ -62,26 +62,26 @@ class VentanaPrincipal(wx.Frame):
             "Elegir la voz usada para el dictado"
         )
         item_ia = menu_opciones.Append(
-            wx.ID_ANY, "Clave de &OpenAI…",
+            wx.ID_ANY, "Clave de &Gemini…",
             "Configurar la clave de API para los ejercicios con IA"
         )
         barra = wx.MenuBar()
         barra.Append(menu_opciones, "&Opciones")
         self.SetMenuBar(barra)
         self.Bind(wx.EVT_MENU, self._on_cambiar_voz, item_voz)
-        self.Bind(wx.EVT_MENU, self._on_clave_openai, item_ia)
+        self.Bind(wx.EVT_MENU, self._on_clave_gemini, item_ia)
 
-    def _on_clave_openai(self, _evento) -> None:
+    def _on_clave_gemini(self, _evento) -> None:
         dialogo = wx.TextEntryDialog(
             self,
-            "Pegue la clave de API de OpenAI (en blanco para usar la variable "
-            "de entorno OPENAI_API_KEY):",
-            "Clave de OpenAI",
-            self.modelo_preferencias.obtener("openai_api_key") or "",
+            "Pegue la clave de API de Gemini (en blanco para usar la variable "
+            "de entorno GEMINI_API_KEY):",
+            "Clave de Gemini",
+            self.modelo_preferencias.obtener("gemini_api_key") or "",
         )
         if dialogo.ShowModal() == wx.ID_OK:
             clave = dialogo.GetValue().strip()
-            self.modelo_preferencias.establecer("openai_api_key", clave)
+            self.modelo_preferencias.establecer("gemini_api_key", clave)
             self.servicio_ia.establecer_clave(clave or None)
             if self.servicio_ia.disponible:
                 self.voz.decir("Funciones de inteligencia artificial activadas.")
