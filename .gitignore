@@ -8,3 +8,7 @@ venv/
 .teclaexperta/
 *.db
 .DS_Store
+config.ini
+installer/windows/build/
+installer/windows/dist/
+installer/windows/salida/
