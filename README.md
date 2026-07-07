@@ -1,8 +1,8 @@
-# TeclaExperta / TeclaMágica
+# TeclaExperta
 
 Aplicación de escritorio en Python 3.12 con wxPython para enseñar mecanografía
-en español neutro. Totalmente accesible para personas ciegas o con baja visión,
-con dos modos: **TeclaMágica** (niños) y **TeclaExperta** (adultos).
+en español neutro. Totalmente accesible para personas ciegas o con baja visión.
+Los ejercicios los personaliza el profesor para cada alumno.
 
 ## Arquitectura
 
@@ -14,7 +14,7 @@ src/
 ├── views/          # Interfaces wxPython (sin lógica de negocio)
 ├── controllers/    # Orquestan modelos y vistas
 ├── services/       # Voz (pyttsx3), sonido, seguridad
-└── data/           # Contenido estático (lecciones, animales guía)
+└── data/           # Contenido estático (lecciones)
 ```
 
 ## Síntesis de voz
