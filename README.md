@@ -1,8 +1,9 @@
-# TeclaExperta
+# Casimiro Keyboard
 
 Aplicación de escritorio en Python 3.12 con wxPython para enseñar mecanografía
-en español neutro. Totalmente accesible para personas ciegas o con baja visión.
-Los ejercicios los personaliza el profesor para cada alumno.
+en español neutro. Totalmente accesible para personas ciegas o con baja visión
+— de ahí el guiño del nombre: Casimiro, «casi miro». Los ejercicios los
+personaliza el profesor para cada alumno.
 
 ## Arquitectura
 
@@ -30,20 +31,20 @@ La aplicación admite dos motores según el tipo de uso, elegido durante la
 instalación (o en `config.ini`):
 
 - **Personal (SQLite)** — un solo equipo. Los datos se guardan en el archivo
-  local `~/.teclaexperta/datos.db`; no necesita servidor ni configuración.
+  local `~/.casimiro/datos.db`; no necesita servidor ni configuración.
   Es el motor por defecto.
 - **Institucional (MariaDB)** — aula o red. Los datos se guardan en un
   servidor **MariaDB** (10.5 o superior) compartido, vía PyMySQL.
   Preparación del servidor con los valores por defecto:
 
 ```sql
-CREATE DATABASE teclaexperta CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
-CREATE USER 'teclaexperta'@'%' IDENTIFIED BY 'una_contraseña_propia';
-GRANT ALL PRIVILEGES ON teclaexperta.* TO 'teclaexperta'@'%';
+CREATE DATABASE casimiro CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+CREATE USER 'casimiro'@'%' IDENTIFIED BY 'una_contraseña_propia';
+GRANT ALL PRIVILEGES ON casimiro.* TO 'casimiro'@'%';
 ```
 
 La elección y los datos de conexión se leen del archivo `config.ini`
-(junto a la aplicación o en `~/.teclaexperta/config.ini`), que escriben
+(junto a la aplicación o en `~/.casimiro/config.ini`), que escriben
 los instaladores:
 
 ```ini
@@ -52,14 +53,19 @@ motor = sqlite          ; o mariadb
 ; solo para mariadb:
 host = 127.0.0.1
 puerto = 3306
-usuario = teclaexperta
+usuario = casimiro
 contrasena = ...
-nombre = teclaexperta
+nombre = casimiro
 ```
 
-Las variables de entorno `TECLA_BD_MOTOR`, `TECLA_BD_RUTA`, `TECLA_BD_HOST`,
-`TECLA_BD_PUERTO`, `TECLA_BD_USUARIO`, `TECLA_BD_CONTRASENA` y
-`TECLA_BD_NOMBRE` tienen prioridad sobre el archivo.
+Las variables de entorno `CASIMIRO_BD_MOTOR`, `CASIMIRO_BD_RUTA`,
+`CASIMIRO_BD_HOST`, `CASIMIRO_BD_PUERTO`, `CASIMIRO_BD_USUARIO`,
+`CASIMIRO_BD_CONTRASENA` y `CASIMIRO_BD_NOMBRE` tienen prioridad sobre el
+archivo (las antiguas `TECLA_BD_*` se siguen aceptando).
+
+**Instalaciones anteriores (TeclaExperta):** la carpeta `~/.teclaexperta` se
+renombra sola a `~/.casimiro` al arrancar, y el `config.ini` existente sigue
+valiendo tal cual, porque guarda los datos de conexión de forma explícita.
 
 Con MariaDB, al arrancar por primera vez, si existe la antigua base SQLite y
 la base del servidor está vacía, **los datos se importan automáticamente**.
@@ -76,20 +82,20 @@ institucional piden además los datos de conexión del servidor MariaDB.
   `config.ini`, prueba la conexión (institucional) y crea el lanzador y la
   entrada de menú.
 - **Windows** — `installer/windows/construir.bat` genera el instalador:
-  empaqueta la aplicación con PyInstaller (`TeclaExperta.spec`) y compila
-  `TeclaExperta.iss` con Inno Setup 6. El instalador resultante muestra la
+  empaqueta la aplicación con PyInstaller (`CasimiroKeyboard.spec`) y compila
+  `CasimiroKeyboard.iss` con Inno Setup 6. El instalador resultante muestra la
   página "Tipo de uso" y, si es institucional, la de datos del servidor;
   al terminar escribe `config.ini` en la carpeta de instalación.
 
 ## Pruebas
 
 `python -m unittest discover -s tests` corre con SQLite (sin servidor).
-Con `TECLA_PRUEBAS_MOTOR=mariadb` corren contra un servidor MariaDB creando
+Con `CASIMIRO_PRUEBAS_MOTOR=mariadb` corren contra un servidor MariaDB creando
 una base efímera por prueba; para ello el usuario necesita:
 
 ```sql
-GRANT ALL PRIVILEGES ON `teclaexperta\_%`.* TO 'teclaexperta'@'localhost';
-GRANT CREATE ON *.* TO 'teclaexperta'@'localhost';
+GRANT ALL PRIVILEGES ON `casimiro\_%`.* TO 'casimiro'@'localhost';
+GRANT CREATE ON *.* TO 'casimiro'@'localhost';
 ```
 
 ## Ejecución
