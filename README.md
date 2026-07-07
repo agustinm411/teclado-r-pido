@@ -24,28 +24,68 @@ durante cada ejercicio, lo que permite practicar sin ver la pantalla. Cada
 carácter se anuncia con su nombre fonético (por ejemplo "eñe", "punto", "coma",
 "espacio") para máxima claridad.
 
-## Base de datos (MariaDB)
+## Base de datos: dos tipos de uso
 
-Los datos se guardan en un servidor **MariaDB** (10.5 o superior), al que la
-aplicación se conecta con PyMySQL. Preparación con los valores por defecto:
+La aplicación admite dos motores según el tipo de uso, elegido durante la
+instalación (o en `config.ini`):
+
+- **Personal (SQLite)** — un solo equipo. Los datos se guardan en el archivo
+  local `~/.teclaexperta/datos.db`; no necesita servidor ni configuración.
+  Es el motor por defecto.
+- **Institucional (MariaDB)** — aula o red. Los datos se guardan en un
+  servidor **MariaDB** (10.5 o superior) compartido, vía PyMySQL.
+  Preparación del servidor con los valores por defecto:
 
 ```sql
 CREATE DATABASE teclaexperta CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
-CREATE USER 'teclaexperta'@'localhost' IDENTIFIED BY 'teclaexperta';
-GRANT ALL PRIVILEGES ON teclaexperta.* TO 'teclaexperta'@'localhost';
+CREATE USER 'teclaexperta'@'%' IDENTIFIED BY 'una_contraseña_propia';
+GRANT ALL PRIVILEGES ON teclaexperta.* TO 'teclaexperta'@'%';
 ```
 
-Si el servidor, el usuario o la contraseña son otros, defínalos con las
-variables de entorno `TECLA_BD_HOST`, `TECLA_BD_PUERTO`, `TECLA_BD_USUARIO`,
-`TECLA_BD_CONTRASENA` y `TECLA_BD_NOMBRE`.
+La elección y los datos de conexión se leen del archivo `config.ini`
+(junto a la aplicación o en `~/.teclaexperta/config.ini`), que escriben
+los instaladores:
 
-Al arrancar por primera vez, si existe la antigua base SQLite
-(`~/.teclaexperta/datos.db`) y la base MariaDB está vacía, **los datos se
-importan automáticamente** (usuarios, lecciones, historial y preferencias).
+```ini
+[base_de_datos]
+motor = sqlite          ; o mariadb
+; solo para mariadb:
+host = 127.0.0.1
+puerto = 3306
+usuario = teclaexperta
+contrasena = ...
+nombre = teclaexperta
+```
 
-Para ejecutar las pruebas hace falta un servidor MariaDB accesible con
-permiso para crear bases `teclaexperta_test_…`; sin servidor, las pruebas
-de base de datos se omiten:
+Las variables de entorno `TECLA_BD_MOTOR`, `TECLA_BD_RUTA`, `TECLA_BD_HOST`,
+`TECLA_BD_PUERTO`, `TECLA_BD_USUARIO`, `TECLA_BD_CONTRASENA` y
+`TECLA_BD_NOMBRE` tienen prioridad sobre el archivo.
+
+Con MariaDB, al arrancar por primera vez, si existe la antigua base SQLite y
+la base del servidor está vacía, **los datos se importan automáticamente**.
+
+## Instaladores
+
+Ambos instaladores preguntan el **tipo de uso** (personal o institucional) y
+configuran el motor de base de datos según la respuesta; en el uso
+institucional piden además los datos de conexión del servidor MariaDB.
+
+- **Linux** — `installer/linux/instalar.sh`. Interactivo, o desatendido con
+  `--uso personal|institucional` (y `--host`, `--usuario`, etc.). Copia la
+  aplicación, crea un entorno virtual con las dependencias, escribe
+  `config.ini`, prueba la conexión (institucional) y crea el lanzador y la
+  entrada de menú.
+- **Windows** — `installer/windows/construir.bat` genera el instalador:
+  empaqueta la aplicación con PyInstaller (`TeclaExperta.spec`) y compila
+  `TeclaExperta.iss` con Inno Setup 6. El instalador resultante muestra la
+  página "Tipo de uso" y, si es institucional, la de datos del servidor;
+  al terminar escribe `config.ini` en la carpeta de instalación.
+
+## Pruebas
+
+`python -m unittest discover -s tests` corre con SQLite (sin servidor).
+Con `TECLA_PRUEBAS_MOTOR=mariadb` corren contra un servidor MariaDB creando
+una base efímera por prueba; para ello el usuario necesita:
 
 ```sql
 GRANT ALL PRIVILEGES ON `teclaexperta\_%`.* TO 'teclaexperta'@'localhost';
