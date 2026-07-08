@@ -107,6 +107,10 @@ python main.py
 
 ## Perfiles
 
-- **Profesor** — gestiona alumnos, criterios y lecciones.
-- **Alumno** — practica las lecciones habilitadas por su profesor.
-- **Autónomo** — uso libre sin restricciones.
+- **Profesor** — gestiona alumnos, criterios y lecciones. Puede modificar los
+  criterios de aprobación de cada alumno (velocidad y precisión mínimas,
+  aprobaciones requeridas e intentos máximos) por lección o para todas a la vez.
+- **Alumno** — practica las lecciones habilitadas por su profesor, que es
+  quien define sus criterios de aprobación.
+- **Autónomo** — uso libre sin restricciones; define sus propios criterios
+  de aprobación desde su panel.
