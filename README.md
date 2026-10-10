@@ -70,6 +70,12 @@ valiendo tal cual, porque guarda los datos de conexión de forma explícita.
 Con MariaDB, al arrancar por primera vez, si existe la antigua base SQLite y
 la base del servidor está vacía, **los datos se importan automáticamente**.
 
+Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
+ahorro de tokens) se guardan en `~/.casimiro/preferencias.ini`, no en la base
+de datos: en uso institucional la base la comparten todos los equipos. La
+clave de la API de Gemini sí es común a la instalación y, en uso
+institucional, solo la puede ver y cambiar un profesor.
+
 ## Instaladores
 
 Ambos instaladores preguntan el **tipo de uso** (personal o institucional) y
