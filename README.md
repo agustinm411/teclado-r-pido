@@ -70,6 +70,11 @@ valiendo tal cual, porque guarda los datos de conexión de forma explícita.
 Con MariaDB, al arrancar por primera vez, si existe la antigua base SQLite y
 la base del servidor está vacía, **los datos se importan automáticamente**.
 
+**Al actualizar una instalación institucional, actualice todos los equipos a la
+vez:** las contraseñas se guardan ahora con PBKDF2 y se convierten al formato
+nuevo en el primer inicio de sesión desde un equipo actualizado; la versión
+anterior no entiende ese formato y rechazaría a ese usuario.
+
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
 ahorro de tokens) se guardan en `~/.casimiro/preferencias.ini`, no en la base
 de datos: en uso institucional la base la comparten todos los equipos. La
