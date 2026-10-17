@@ -43,6 +43,27 @@ CREATE USER 'casimiro'@'%' IDENTIFIED BY 'una_contraseña_propia';
 GRANT ALL PRIVILEGES ON casimiro.* TO 'casimiro'@'%';
 ```
 
+**Seguridad en uso institucional.** Cada equipo del aula se conecta
+directamente a MariaDB con el usuario y la contraseña de `config.ini`, que
+cualquier persona con acceso al equipo puede leer. Con esos datos se puede
+entrar en la base sin pasar por la aplicación y saltarse sus permisos
+(profesor, alumno, autónomo). La aplicación no puede impedirlo por sí sola;
+para reducir el riesgo:
+
+- Tras el primer arranque (que crea las tablas), deje al usuario de la
+  aplicación solo con permisos sobre los datos. Al actualizar la aplicación,
+  devuélvale temporalmente `ALL PRIVILEGES` hasta que un equipo arranque con
+  la versión nueva, por si hay cambios de esquema:
+
+  ```sql
+  REVOKE ALL PRIVILEGES ON casimiro.* FROM 'casimiro'@'%';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON casimiro.* TO 'casimiro'@'%';
+  ```
+
+- Limite el host del usuario a la red del aula (`'casimiro'@'192.168.1.%'`
+  en lugar de `'%'`) y no exponga el puerto 3306 fuera de ella.
+- Haga copias de seguridad periódicas (`mariadb-dump casimiro`).
+
 La elección y los datos de conexión se leen del archivo `config.ini`
 (junto a la aplicación o en `~/.casimiro/config.ini`), que escriben
 los instaladores:
