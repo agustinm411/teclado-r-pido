@@ -1,4 +1,4 @@
-# Casimiro Keyboard
+# Casimiro
 
 Aplicación de escritorio en Python 3.12 con wxPython para enseñar mecanografía
 en español neutro. Totalmente accesible para personas ciegas o con baja visión
@@ -114,8 +114,8 @@ institucional piden además los datos de conexión del servidor MariaDB.
   `config.ini`, prueba la conexión (institucional) y crea el lanzador y la
   entrada de menú.
 - **Windows** — `installer/windows/construir.bat` genera el instalador:
-  empaqueta la aplicación con PyInstaller (`CasimiroKeyboard.spec`) y compila
-  `CasimiroKeyboard.iss` con Inno Setup 6. El instalador resultante muestra la
+  empaqueta la aplicación con PyInstaller (`Casimiro.spec`) y compila
+  `Casimiro.iss` con Inno Setup 6. El instalador resultante muestra la
   página "Tipo de uso" y, si es institucional, la de datos del servidor;
   al terminar escribe `config.ini` en la carpeta de instalación.
 
