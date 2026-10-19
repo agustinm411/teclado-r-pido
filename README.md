@@ -111,7 +111,8 @@ anterior no entiende ese formato y rechazaría a ese usuario.
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
 ahorro de tokens) se guardan en `~/.casimiro/preferencias.ini`, no en la base
 de datos: en uso institucional la base la comparten todos los equipos. La
-clave de la API de Gemini sí es común a la instalación y, en uso
+clave de la API de Anthropic (menú Opciones, o la variable de entorno
+`ANTHROPIC_API_KEY`) sí es común a la instalación y, en uso
 institucional, solo la puede ver y cambiar un profesor.
 
 ## Instaladores
