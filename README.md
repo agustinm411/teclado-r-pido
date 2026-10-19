@@ -122,8 +122,12 @@ Anthropic, sino hacia el **servidor de IA de Casimiro** (carpeta `servidor/`),
 que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
-Cada cliente recibe una **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`) con una
-**cuota mensual de peticiones** y un **máximo de equipos** (3 por defecto).
+Cada cliente recibe una **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`) con un
+**plan de duración** (3 meses, 6 meses o 1 año desde su creación), una
+**cuota mensual de peticiones** independiente del plan y un **máximo de
+equipos** (3 por defecto). Cuando quedan 15 días o menos, la aplicación avisa
+por voz al profesor (o al usuario, en uso personal) al iniciar sesión; al
+caducar, la IA deja de funcionar hasta que se renueve.
 La aplicación la envía en cada petición junto con un identificador de equipo
 que genera una vez y guarda en `~/.casimiro/preferencias.ini`; el servidor
 valida la licencia, descuenta la cuota y rechaza las licencias revocadas,
