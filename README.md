@@ -25,6 +25,18 @@ durante cada ejercicio, lo que permite practicar sin ver la pantalla. Cada
 carácter se anuncia con su nombre fonético (por ejemplo "eñe", "punto", "coma",
 "espacio") para máxima claridad.
 
+Atajos durante la práctica: **F1** repite lo pendiente, **F2** dice el
+siguiente carácter, **F3** lee la palabra que se está escribiendo, **Control**
+detiene la voz y **Escape** sale.
+
+**Dictado detallado.** El profesor puede activarlo solo para los alumnos que
+lo necesiten (botón «Dictado detallado» del panel del profesor). Con él, la
+voz indica las mayúsculas y las tildes de cada palabra, nombra los signos de
+puntuación y de interrogación o exclamación, y anuncia los saltos de línea
+(«salto de línea, pulse Intro»). Por ejemplo, «¿Cómo estás?» se dicta como
+«abre interrogación, Cómo: c mayúscula, o con tilde, estás: a con tilde,
+cierra interrogación».
+
 ## Base de datos: dos tipos de uso
 
 La aplicación admite dos motores según el tipo de uso, elegido durante la
