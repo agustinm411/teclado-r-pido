@@ -14,8 +14,9 @@ src/
 ├── models/         # Acceso a MariaDB y entidades del dominio
 ├── views/          # Interfaces wxPython (sin lógica de negocio)
 ├── controllers/    # Orquestan modelos y vistas
-├── services/       # Voz (pyttsx3), sonido, seguridad
+├── services/       # Voz (pyttsx3), sonido, seguridad, cliente del servidor de IA
 └── data/           # Contenido estático (lecciones)
+servidor/           # Servidor de IA de Casimiro (clave de Anthropic y licencias)
 ```
 
 ## Síntesis de voz
@@ -109,20 +110,52 @@ nuevo en el primer inicio de sesión desde un equipo actualizado; la versión
 anterior no entiende ese formato y rechazaría a ese usuario.
 
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
-ahorro de tokens) se guardan en `~/.casimiro/preferencias.ini`, no en la base
-de datos: en uso institucional la base la comparten todos los equipos. La
-clave de la API de Anthropic (menú Opciones, o la variable de entorno
-`ANTHROPIC_API_KEY`) sí es común a la instalación y, en uso
-institucional, solo la puede ver y cambiar un profesor.
+ahorro de peticiones de IA) se guardan en `~/.casimiro/preferencias.ini`, no
+en la base de datos: en uso institucional la base la comparten todos los
+equipos. La licencia de Casimiro (menú Opciones) sí es común a la instalación
+y, en uso institucional, solo la puede ver y cambiar un profesor.
+
+## Inteligencia artificial y licencias
+
+Los ejercicios y mensajes generados con IA no salen de la aplicación hacia
+Anthropic, sino hacia el **servidor de IA de Casimiro** (carpeta `servidor/`),
+que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
+nunca viaja con la aplicación ni se puede extraer de los instaladores.
+
+Cada cliente recibe una **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`) con una
+**cuota mensual de peticiones**. La aplicación la envía en cada petición; el
+servidor la valida, descuenta la cuota y rechaza las licencias revocadas,
+caducadas o agotadas con un mensaje que la aplicación lee por voz. Las
+licencias se crean y administran en el servidor (véase `servidor/README.md`).
+
+La licencia se introduce desde el menú **Opciones, Licencia de Casimiro**
+(se guarda en la base de datos, común a la instalación) o la escriben los
+instaladores en `config.ini`; también se acepta la variable de entorno
+`CASIMIRO_LICENCIA`. La dirección del servidor es `URL_SERVIDOR_POR_DEFECTO`
+en `src/services/ai_service.py` (cámbiela antes de generar los instaladores),
+o bien `CASIMIRO_IA_URL` o `config.ini`:
+
+```ini
+[ia]
+url = https://ia.su-dominio.com   ; opcional: otro servidor
+licencia = CAS-XXXXX-XXXXX-XXXXX-XXXXX
+```
+
+El **ahorro de peticiones** (menú Opciones, activado por defecto) guarda las
+respuestas en la base de datos y, cuando hay suficientes para una misma
+petición, reutiliza una al azar sin gastar cuota, incluso sin conexión.
 
 ## Instaladores
 
 Ambos instaladores preguntan el **tipo de uso** (personal o institucional) y
 configuran el motor de base de datos según la respuesta; en el uso
-institucional piden además los datos de conexión del servidor MariaDB.
+institucional piden además los datos de conexión del servidor MariaDB. Después
+piden la **licencia de Casimiro** (opcional: se puede introducir luego desde
+el menú Opciones).
 
 - **Linux** — `installer/linux/instalar.sh`. Interactivo, o desatendido con
-  `--uso personal|institucional` (y `--host`, `--usuario`, etc.). Copia la
+  `--uso personal|institucional` (y `--host`, `--usuario`, `--licencia`,
+  etc.). Copia la
   aplicación, crea un entorno virtual con las dependencias, escribe
   `config.ini`, prueba la conexión (institucional) y crea el lanzador y la
   entrada de menú.
