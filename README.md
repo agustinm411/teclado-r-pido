@@ -123,10 +123,13 @@ que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
 Cada cliente recibe una **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`) con una
-**cuota mensual de peticiones**. La aplicación la envía en cada petición; el
-servidor la valida, descuenta la cuota y rechaza las licencias revocadas,
-caducadas o agotadas con un mensaje que la aplicación lee por voz. Las
-licencias se crean y administran en el servidor (véase `servidor/README.md`).
+**cuota mensual de peticiones** y un **máximo de equipos** (3 por defecto).
+La aplicación la envía en cada petición junto con un identificador de equipo
+que genera una vez y guarda en `~/.casimiro/preferencias.ini`; el servidor
+valida la licencia, descuenta la cuota y rechaza las licencias revocadas,
+caducadas, agotadas o usadas en más equipos de los permitidos, con un mensaje
+que la aplicación lee por voz. Las licencias se crean y administran en el
+servidor (véase `servidor/README.md`).
 
 La licencia se introduce desde el menú **Opciones, Licencia de Casimiro**
 (se guarda en la base de datos, común a la instalación) o la escriben los
