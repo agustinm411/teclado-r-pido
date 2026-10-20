@@ -130,8 +130,8 @@ ejercicios con IA si el profesor se los habilita, y consumen la cuota del
 profesor. Un alumno cuyo profesor no tiene licencia oye que la IA se
 activará cuando su profesor la introduzca. La licencia tiene un **plan de
 duración** (3 meses, 6 meses o 1 año desde su creación), una **cuota mensual
-de peticiones** independiente del plan y un **máximo de equipos** (3 por
-defecto). Cuando quedan 15 días o menos, la aplicación avisa por voz al
+de peticiones** independiente del plan y el **número de equipos** que
+contrate el cliente. Cuando quedan 15 días o menos, la aplicación avisa por voz al
 profesor al iniciar sesión; al caducar, la IA deja de funcionar hasta que se
 renueve.
 
