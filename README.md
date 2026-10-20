@@ -112,8 +112,9 @@ anterior no entiende ese formato y rechazaría a ese usuario.
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
 ahorro de peticiones de IA) se guardan en `~/.casimiro/preferencias.ini`, no
 en la base de datos: en uso institucional la base la comparten todos los
-equipos. La licencia de Casimiro (menú Opciones) sí es común a la instalación
-y, en uso institucional, solo la puede ver y cambiar un profesor.
+equipos. La licencia de Casimiro va con cada profesor (columna de la tabla
+de usuarios), así que en uso institucional le sigue a cualquier equipo del
+aula.
 
 ## Inteligencia artificial y licencias
 
@@ -122,25 +123,36 @@ Anthropic, sino hacia el **servidor de IA de Casimiro** (carpeta `servidor/`),
 que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
-Cada cliente recibe una **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`) con un
-**plan de duración** (3 meses, 6 meses o 1 año desde su creación), una
-**cuota mensual de peticiones** independiente del plan y un **máximo de
-equipos** (3 por defecto). Cuando quedan 15 días o menos, la aplicación avisa
-por voz al profesor (o al usuario, en uso personal) al iniciar sesión; al
-caducar, la IA deja de funcionar hasta que se renueve.
-La aplicación la envía en cada petición junto con un identificador de equipo
-que genera una vez y guarda en `~/.casimiro/preferencias.ini`; el servidor
-valida la licencia, descuenta la cuota y rechaza las licencias revocadas,
-caducadas, agotadas o usadas en más equipos de los permitidos, con un mensaje
-que la aplicación lee por voz. Las licencias se crean y administran en el
-servidor (véase `servidor/README.md`).
+**La licencia es del profesor.** Cada profesor (y cada usuario autónomo)
+tiene su propia **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`); sus alumnos la
+usan sin verla, tanto para los mensajes motivacionales como para los
+ejercicios con IA si el profesor se los habilita, y consumen la cuota del
+profesor. Un alumno cuyo profesor no tiene licencia oye que la IA se
+activará cuando su profesor la introduzca. La licencia tiene un **plan de
+duración** (3 meses, 6 meses o 1 año desde su creación), una **cuota mensual
+de peticiones** independiente del plan y un **máximo de equipos** (3 por
+defecto). Cuando quedan 15 días o menos, la aplicación avisa por voz al
+profesor al iniciar sesión; al caducar, la IA deja de funcionar hasta que se
+renueve.
 
-La licencia se introduce desde el menú **Opciones, Licencia de Casimiro**
-(se guarda en la base de datos, común a la instalación) o la escriben los
-instaladores en `config.ini`; también se acepta la variable de entorno
-`CASIMIRO_LICENCIA`. La dirección del servidor es `URL_SERVIDOR_POR_DEFECTO`
-en `src/services/ai_service.py` (cámbiela antes de generar los instaladores),
-o bien `CASIMIRO_IA_URL` o `config.ini`:
+El servidor cuenta **instalaciones**, no ordenadores: la aplicación genera
+una vez un identificador de instalación y lo guarda en la base de datos, así
+que en uso institucional toda el aula es un solo equipo, y en uso personal
+cada ordenador es el suyo. Un profesor puede usar su licencia, por ejemplo,
+en el aula, en casa y en un portátil. El servidor valida la licencia,
+descuenta la cuota y rechaza las revocadas, caducadas, agotadas o usadas en
+más equipos de los permitidos, con un mensaje que la aplicación lee por voz.
+Las licencias se crean y administran en el servidor (véase
+`servidor/README.md`).
+
+El profesor introduce su licencia desde el menú **Opciones, Licencia de
+Casimiro**; para los alumnos el menú está deshabilitado. Los instaladores
+pueden escribir una **licencia por defecto** en `config.ini` (también vale la
+variable de entorno `CASIMIRO_LICENCIA`): la recibe automáticamente el primer
+profesor o autónomo que inicie sesión sin licencia propia, lo que basta en
+una instalación con un solo profesor. La dirección del servidor es
+`URL_SERVIDOR_POR_DEFECTO` en `src/services/ai_service.py` (cámbiela antes de
+generar los instaladores), o bien `CASIMIRO_IA_URL` o `config.ini`:
 
 ```ini
 [ia]
