@@ -204,10 +204,20 @@ python main.py
 
 ## Perfiles
 
-- **Profesor** — gestiona alumnos, criterios y lecciones. Puede modificar los
-  criterios de aprobación de cada alumno (velocidad y precisión mínimas,
-  aprobaciones requeridas e intentos máximos) por lección o para todas a la vez.
+- **Profesor** — su panel tiene tres pestañas (Ctrl+Tab o Ctrl+1, 2, 3 para
+  cambiar; la voz anuncia cada una):
+  - *Alumnos*: lista de alumnos; crear, restablecer contraseña, ver
+    historial, eliminar y un botón que lleva a la configuración del alumno
+    seleccionado.
+  - *Configuración del alumno*: selector de alumno, criterios de aprobación
+    por lección (velocidad y precisión mínimas, aprobaciones requeridas,
+    intentos máximos y avance automático) con «Guardar» y «Aplicar a todas
+    las lecciones», lista de lecciones habilitadas y casillas de IA y voz
+    (ejercicios con IA, mensajes motivacionales, dictado detallado), que se
+    guardan al marcarlas.
+  - *Ejercicios*: lista de ejercicios con «Nuevo», «Generar con IA»,
+    «Modificar» y «Eliminar»; indica si la IA está disponible y por qué no.
 - **Alumno** — practica las lecciones habilitadas por su profesor, que es
-  quien define sus criterios de aprobación.
-- **Autónomo** — uso libre sin restricciones; define sus propios criterios
-  de aprobación desde su panel.
+  quien define sus criterios de aprobación. Una sola pantalla.
+- **Autónomo** — uso libre sin restricciones; dos pestañas: *Practicar* y
+  *Configuración*, donde define sus propios criterios de aprobación.
