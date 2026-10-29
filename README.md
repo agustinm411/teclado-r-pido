@@ -216,7 +216,13 @@ python main.py
     (ejercicios con IA, mensajes motivacionales, dictado detallado), que se
     guardan al marcarlas.
   - *Ejercicios*: lista de ejercicios con «Nuevo», «Generar con IA»,
-    «Modificar» y «Eliminar»; indica si la IA está disponible y por qué no.
+    «Modificar», «Eliminar», «Importar» y «Exportar»; indica si la IA está
+    disponible y por qué no. Todos los ejercicios de la lista se gestionan
+    igual, vengan con la aplicación o los haya creado el profesor. Los
+    niveles no tienen tope: asignar a un ejercicio el nivel siguiente al más
+    alto crea un nivel nuevo. «Exportar» guarda el ejercicio seleccionado o
+    todos en un archivo `.json`; «Importar» los añade desde ese archivo
+    (por ejemplo, en otro equipo o para otro profesor).
 - **Alumno** — practica las lecciones habilitadas por su profesor, que es
   quien define sus criterios de aprobación. Una sola pantalla.
 - **Autónomo** — uso libre sin restricciones; dos pestañas: *Practicar* y
