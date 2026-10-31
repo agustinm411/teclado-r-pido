@@ -60,7 +60,7 @@ GRANT ALL PRIVILEGES ON casimiro.* TO 'casimiro'@'%';
 directamente a MariaDB con el usuario y la contraseña de `config.ini`, que
 cualquier persona con acceso al equipo puede leer. Con esos datos se puede
 entrar en la base sin pasar por la aplicación y saltarse sus permisos
-(profesor, alumno, autónomo). La aplicación no puede impedirlo por sí sola;
+(profesor y alumno). La aplicación no puede impedirlo por sí sola;
 para reducir el riesgo:
 
 - Tras el primer arranque (que crea las tablas), deje al usuario de la
@@ -237,3 +237,8 @@ python main.py
   Ve las lecciones de la aplicación y las suyas, no las de los profesores.
   Los ejercicios rápidos con IA de *Practicar* son de un solo uso y no se
   listan.
+
+  Solo existe en uso personal (SQLite). En una instalación institucional
+  (MariaDB) no aparece el botón «Crear perfil autónomo». Un autónomo que
+  llegue a la base, por ejemplo al importar una base personal, no puede
+  iniciar sesión, aunque sus datos se conservan.
