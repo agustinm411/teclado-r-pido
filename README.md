@@ -225,5 +225,15 @@ python main.py
     (por ejemplo, en otro equipo o para otro profesor).
 - **Alumno** — practica las lecciones habilitadas por su profesor, que es
   quien define sus criterios de aprobación. Una sola pantalla.
-- **Autónomo** — uso libre sin restricciones; dos pestañas: *Practicar* y
-  *Configuración*, donde define sus propios criterios de aprobación.
+- **Autónomo** — es su propio profesor; tres pestañas:
+  - *Practicar*: las lecciones que tiene habilitadas y el ejercicio rápido
+    con IA.
+  - *Configuración*: como la del profesor, pero para sí mismo. Incluye los
+    criterios de aprobación con avance automático, las lecciones
+    habilitadas, los mensajes motivacionales con IA y el dictado detallado.
+  - *Ejercicios*: la misma pestaña del profesor (crear a mano o con IA,
+    modificar, eliminar, importar y exportar).
+
+  Ve las lecciones de la aplicación y las suyas, no las de los profesores.
+  Los ejercicios rápidos con IA de *Practicar* son de un solo uso y no se
+  listan.
