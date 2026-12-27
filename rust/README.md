@@ -48,6 +48,10 @@ ventanas.
 - **Windows**: `installer\windows\construir.bat` genera el instalador con Inno
   Setup 6. Actualiza la instalación de la versión en Python.
 
+GitHub Actions compila y prueba la versión de Windows con cada cambio en `rust/`
+(`.github/workflows/windows.yml`). El ejecutable y el instalador quedan en
+«Artifacts», al final de cada ejecución; hay que iniciar sesión en GitHub.
+
 ## Pruebas
 
 ```bash
