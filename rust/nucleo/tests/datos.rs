@@ -105,9 +105,9 @@ fn config_ini_en_varias_codificaciones() {
     let cp1252: Vec<u8> = texto.chars().map(|c| c as u8).collect();
     for bytes in [texto.as_bytes().to_vec(), format!("\u{feff}{texto}").into_bytes(), cp1252] {
         std::fs::write(&ruta, bytes).unwrap();
-        let config = leer_config_de(&[ruta.clone()], "base_de_datos");
+        let config = leer_config_de(std::slice::from_ref(&ruta), "base_de_datos");
         assert_eq!(["motor", "puerto", "contrasena"].map(|c| config[c].as_str()), ["mariadb", "3307", "a%ño%"]);
-        assert!(leer_config_de(&[ruta.clone()], "ia").is_empty());
+        assert!(leer_config_de(std::slice::from_ref(&ruta), "ia").is_empty());
     }
 }
 

@@ -31,10 +31,8 @@ impl VistaLogin {
         let panel = Panel::builder(parent).build();
         let sizer = vertical();
         let titulo = texto(&panel, "Casimiro", 28);
-        etiquetar(&titulo, "Título de la aplicación");
         sizer.add(&titulo, 0, BORDE | SizerFlag::AlignCenterHorizontal, 15);
         let lema = texto(&panel, "Aprende a escribir con el profe Casimiro", 16);
-        etiquetar(&lema, "Lema de la aplicación");
         let lados = SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom;
         sizer.add(&lema, 0, lados | SizerFlag::AlignCenterHorizontal, 10);
 
