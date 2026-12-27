@@ -1,7 +1,7 @@
-//! Generación de ejercicios con IA a través del servidor de Casimiro.
+//! Generación de ejercicios con IA a través del servidor de Relieve.
 //!
 //! La aplicación no habla con Anthropic: habla con el servidor de IA de
-//! Casimiro, que guarda la clave de la API, los prompts y el modelo. La
+//! Relieve, que guarda la clave de la API, los prompts y el modelo. La
 //! aplicación se identifica con una **licencia** que tiene una cuota mensual.
 //!
 //! La licencia es de cada profesor o autónomo; el alumno usa la de su
@@ -37,7 +37,7 @@ pub const URL_SERVIDOR_POR_DEFECTO: &str = "https://ia.casimiro.example.com";
 const TIEMPO_ESPERA: Duration = Duration::from_secs(60);
 
 const MENSAJE_SIN_LICENCIA: &str =
-    "Falta la licencia de Casimiro. Configúrala desde el menú Opciones, Licencia de Casimiro.";
+    "Falta la licencia de Relieve. Configúrala desde el menú Opciones, Licencia de Relieve.";
 
 /// Tamaño de la reserva por clave: al llenarse, se reutiliza en vez de llamar
 /// al servidor. La de motivación es mayor para que no se noten las
@@ -231,7 +231,7 @@ struct Licencia {
     motivo_falta: String,
 }
 
-/// Cliente del servidor de IA de Casimiro.
+/// Cliente del servidor de IA de Relieve.
 pub struct ServicioIa {
     agente: ureq::Agent,
     url: String,
@@ -258,7 +258,7 @@ impl ServicioIa {
         let agente = ureq::Agent::config_builder()
             .timeout_global(Some(TIEMPO_ESPERA))
             .http_status_as_error(false)
-            .user_agent("Casimiro")
+            .user_agent("Relieve")
             .tls_config(TlsConfig::builder().root_certs(RootCerts::PlatformVerifier).build())
             .build()
             .into();
@@ -341,7 +341,7 @@ impl ServicioIa {
         let sin_conexion = |_| {
             Error::ia(
                 "sin_conexion",
-                "No se pudo conectar con el servidor de Casimiro. Comprueba la conexión a Internet.",
+                "No se pudo conectar con el servidor de Relieve. Comprueba la conexión a Internet.",
             )
         };
         let mut respuesta = respuesta.map_err(sin_conexion)?;
@@ -351,7 +351,7 @@ impl ServicioIa {
         if !(200..300).contains(&estado) {
             return Err(error_http(estado, json.unwrap_or(Value::Null)));
         }
-        json.map_err(|_| Error::ia("servidor", "El servidor de Casimiro devolvió una respuesta ilegible."))
+        json.map_err(|_| Error::ia("servidor", "El servidor de Relieve devolvió una respuesta ilegible."))
     }
 
     /// Consulta el estado de la licencia, sin gastar cuota, y registra este
@@ -374,9 +374,9 @@ fn error_http(estado: u16, detalle: Value) -> Error {
         return Error::ia(codigo, mensaje);
     }
     match estado {
-        401 | 403 => Error::ia("licencia_invalida", "La licencia de Casimiro no es válida."),
+        401 | 403 => Error::ia("licencia_invalida", "La licencia de Relieve no es válida."),
         429 => Error::ia("cuota_agotada", "La cuota de la licencia está agotada o hay demasiadas peticiones."),
-        _ => Error::ia("servidor", format!("El servidor de Casimiro respondió con un error ({estado}).")),
+        _ => Error::ia("servidor", format!("El servidor de Relieve respondió con un error ({estado}).")),
     }
 }
 

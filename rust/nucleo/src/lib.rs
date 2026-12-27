@@ -1,7 +1,7 @@
-//! Núcleo de Casimiro: todo lo que no depende de la interfaz gráfica.
+//! Núcleo de Relieve: todo lo que no depende de la interfaz gráfica.
 //!
 //! Sigue el patrón Modelo–Vista–Controlador; las vistas viven en el crate
-//! `casimiro` (wxDragon, controles nativos).
+//! `relieve` (wxDragon, controles nativos).
 
 pub mod controladores;
 pub mod error;

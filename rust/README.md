@@ -1,7 +1,9 @@
-# Casimiro 2 (Rust)
+# Relieve (Rust)
 
-Versión en Rust de Casimiro: mecanografía en español, accesible para personas
-ciegas o con baja visión. Hace lo mismo que la versión en Python y usa sus
+Mecanografía en español, accesible para personas ciegas o con baja visión. Es la
+versión 2 de Casimiro, escrita en Rust. El nombre recuerda las marcas en relieve
+de la F y la J, que indican dónde poner los dedos sin mirar; Casimiro sigue siendo
+el profe que guía las prácticas. Hace lo mismo que la versión en Python y usa sus
 mismos datos. Lo que cambia está en [MIGRACION.md](MIGRACION.md); los perfiles,
 los tipos de uso y las licencias se explican en el [README principal](../README.md).
 
@@ -12,7 +14,7 @@ nucleo/      Datos, reglas y servicios, sin interfaz
   src/modelos/        SQLite y MariaDB
   src/controladores/  Permisos, práctica, ejercicios
   src/servicios/      Voz, cliente de IA, contraseñas, importar y exportar
-casimiro/    Aplicación de escritorio (wxWidgets mediante wxDragon)
+relieve/     Aplicación de escritorio (wxWidgets mediante wxDragon)
 servidor/    Servidor de IA (casimiro-ia) y administración de licencias (admin)
 installer/   Instaladores de Linux y Windows
 pruebas/     Prueba automática de la interfaz
@@ -33,12 +35,12 @@ En Windows: [Rust](https://rustup.rs), Visual Studio Build Tools con «Desarroll
 para el escritorio con C++» y CMake.
 
 ```bash
-cargo run --release -p casimiro
+cargo run --release -p relieve
 ```
 
 La primera compilación descarga y compila wxWidgets: tarda varios minutos.
 
-`casimiro --comprobar-bd` prueba la conexión con la base de datos sin abrir
+`relieve --comprobar-bd` prueba la conexión con la base de datos sin abrir
 ventanas.
 
 ## Instaladores
@@ -65,5 +67,5 @@ La prueba de la interfaz maneja la aplicación con el teclado y la lee con la AP
 de los lectores de pantalla. Las instrucciones están al principio de
 `pruebas/interfaz.py`.
 
-`cargo run -p casimiro --example prueba_accesible` abre una ventana con un
+`cargo run -p relieve --example prueba_accesible` abre una ventana con un
 control de cada tipo, para revisarlos con un lector de pantalla.

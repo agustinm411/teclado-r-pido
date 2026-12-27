@@ -43,7 +43,7 @@ pub fn leer(ruta: &Path) -> Resultado<Vec<NuevaLeccion>> {
         .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
         .ok_or_else(|| Error::valor("El archivo no es un archivo de ejercicios válido."))?;
     if datos.get("formato").and_then(Value::as_str) != Some(FORMATO) {
-        return Err(Error::valor("El archivo no es un archivo de ejercicios de Casimiro."));
+        return Err(Error::valor("El archivo no es un archivo de ejercicios de Relieve."));
     }
     let lista = datos
         .get("ejercicios")

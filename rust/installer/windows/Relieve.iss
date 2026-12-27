@@ -1,4 +1,4 @@
-; Instalador de Casimiro para Windows (Inno Setup 6).
+; Instalador de Relieve para Windows (Inno Setup 6).
 ;
 ; Pregunta el tipo de uso y configura el motor de base de datos:
 ;   - Personal:      SQLite (archivo local, sin servidor).
@@ -7,8 +7,8 @@
 ;
 ; Se compila con construir.bat (cargo + ISCC).
 
-#define NombreApp "Casimiro"
-#define NombreCorto "Casimiro"
+#define NombreApp "Relieve Mecanografía"
+#define NombreCorto "Relieve"
 #define Version "2.0.0"
 
 [Setup]
@@ -31,6 +31,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Cierra la aplicación si está abierta, para poder sustituirla.
 CloseApplications=yes
 DisableProgramGroupPage=yes
+; El grupo del menú Inicio toma el nombre nuevo al actualizar.
+UsePreviousGroup=no
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -39,11 +41,18 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Source: "dist\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [InstallDelete]
-; Restos de versiones anteriores, cuando la aplicación se llamaba
-; "Casimiro Keyboard": el ejecutable viejo y sus accesos directos.
+; Restos de cuando la aplicación se llamaba "Casimiro Keyboard" y "Casimiro":
+; los ejecutables viejos y sus accesos directos.
 Type: files; Name: "{app}\CasimiroKeyboard.exe"
-Type: files; Name: "{group}\Casimiro Keyboard.lnk"
+Type: files; Name: "{app}\Casimiro.exe"
+Type: files; Name: "{autoprograms}\Casimiro Keyboard\Casimiro Keyboard.lnk"
+Type: files; Name: "{autoprograms}\Casimiro Keyboard\Casimiro.lnk"
+Type: dirifempty; Name: "{autoprograms}\Casimiro Keyboard"
+Type: files; Name: "{autoprograms}\Casimiro\Casimiro Keyboard.lnk"
+Type: files; Name: "{autoprograms}\Casimiro\Casimiro.lnk"
+Type: dirifempty; Name: "{autoprograms}\Casimiro"
 Type: files; Name: "{autodesktop}\Casimiro Keyboard.lnk"
+Type: files; Name: "{autodesktop}\Casimiro.lnk"
 ; Biblioteca de la versión en Python.
 Type: filesandordirs; Name: "{app}\_internal"
 
@@ -64,7 +73,7 @@ procedure InitializeWizard;
 begin
   PaginaUso := CreateInputOptionPage(wpSelectDir,
     'Tipo de uso',
-    '¿Cómo se usará Casimiro en este equipo?',
+    '¿Cómo se usará Relieve en este equipo?',
     'La elección determina dónde se guardan los datos. Podrá cambiarla ' +
     'más adelante editando el archivo config.ini de la carpeta de instalación.',
     True, False);
@@ -91,12 +100,12 @@ begin
   PaginaBD.Values[4] := 'casimiro';
 
   PaginaLicencia := CreateInputQueryPage(PaginaBD.ID,
-    'Licencia de Casimiro',
+    'Licencia de Relieve',
     'Activa los ejercicios con inteligencia artificial',
-    'Escriba la licencia que recibió al adquirir Casimiro (empieza por CAS-). ' +
+    'Escriba la licencia que recibió al adquirir Relieve (empieza por CAS-). ' +
     'La recibirá el primer profesor (o usuario autónomo) que inicie sesión ' +
     'sin licencia propia. Puede dejarla en blanco: cada profesor puede ' +
-    'introducir la suya desde el menú Opciones, Licencia de Casimiro.');
+    'introducir la suya desde el menú Opciones, Licencia de Relieve.');
   PaginaLicencia.Add('Licencia:', False);
   PaginaLicencia.Values[0] := '';
 end;
@@ -140,7 +149,7 @@ begin
   begin
     Config := TStringList.Create;
     try
-      Config.Add('; Generado por el instalador de Casimiro.');
+      Config.Add('; Generado por el instalador de Relieve.');
       Config.Add('[base_de_datos]');
       if PaginaUso.Values[1] then
       begin
@@ -154,7 +163,7 @@ begin
       else
         Config.Add('motor = sqlite');
       Config.Add('');
-      Config.Add('; Funciones de inteligencia artificial (servidor de IA de Casimiro).');
+      Config.Add('; Funciones de inteligencia artificial (servidor de IA de Relieve).');
       Config.Add('[ia]');
       Config.Add('; url = https://servidor-de-ia (solo si se indica otro servidor)');
       if LicenciaNormalizada <> '' then

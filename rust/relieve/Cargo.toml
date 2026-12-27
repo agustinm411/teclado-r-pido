@@ -1,5 +1,5 @@
 [package]
-name = "casimiro"
+name = "relieve"
 description = "Mecanografía accesible para personas ciegas"
 version.workspace = true
 edition.workspace = true

@@ -5,7 +5,7 @@ en español neutro. Totalmente accesible para personas ciegas o con baja visión
 y creada por un desarrollador ciego; de ahí el guiño del nombre: Casimiro,
 «casi miro». Los ejercicios los personaliza el profesor para cada alumno.
 
-> La versión 2, en Rust, está en la carpeta [`rust/`](rust/README.md). Usa los
+> La versión 2, en Rust, se llama Relieve y está en la carpeta [`rust/`](rust/README.md). Usa los
 > mismos datos que esta. Diferencias y estado: [`rust/MIGRACION.md`](rust/MIGRACION.md).
 
 ## Arquitectura

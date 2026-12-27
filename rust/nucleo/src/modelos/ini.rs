@@ -1,4 +1,4 @@
-//! Lectura y escritura del subconjunto de INI que usa Casimiro.
+//! Lectura y escritura del subconjunto de INI que usa Relieve.
 //!
 //! Es compatible con los archivos de versiones anteriores (configparser de
 //! Python sin interpolación): claves sin distinguir mayúsculas, separador

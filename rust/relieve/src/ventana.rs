@@ -62,7 +62,7 @@ impl Ventana {
     /// Abre la base de datos y muestra la ventana. Si no se puede, el error ya
     /// se ha mostrado.
     pub fn abrir() -> Option<Rc<Self>> {
-        let marco = Frame::builder().with_title("Casimiro").with_size(Size::new(960, 700)).build();
+        let marco = Frame::builder().with_title("Relieve").with_size(Size::new(960, 700)).build();
         match Self::nueva(marco) {
             Ok(ventana) => {
                 ventana.mostrar_login();
@@ -146,7 +146,7 @@ impl Ventana {
             )
             .append_item(
                 MENU_LICENCIA,
-                "&Licencia de Casimiro…",
+                "&Licencia de Relieve…",
                 "Introducir la licencia que activa los ejercicios con IA",
             )
             .append_check_item(
@@ -281,7 +281,7 @@ impl Ventana {
         let mut motivo = None;
         if !usuario.tipo.tiene_licencia() {
             motivo = Some(
-                "Tu profesor no tiene configurada una licencia de Casimiro. Las funciones de inteligencia \
+                "Tu profesor no tiene configurada una licencia de Relieve. Las funciones de inteligencia \
                  artificial se activarán cuando la introduzca desde su cuenta.",
             );
         } else if licencia.is_none() {
@@ -298,15 +298,15 @@ impl Ventana {
     fn cambiar_licencia(self: &Rc<Self>) {
         let usuario = self.usuario.borrow().clone();
         let Some(usuario) = usuario.filter(|u| u.tipo.tiene_licencia()) else {
-            let mensaje = "La licencia de Casimiro la configura el profesor desde su cuenta; los alumnos usan la de \
+            let mensaje = "La licencia de Relieve la configura el profesor desde su cuenta; los alumnos usan la de \
                            su profesor.";
-            avisar(&self.marco, mensaje, "Licencia de Casimiro", Icono::Informacion);
+            avisar(&self.marco, mensaje, "Licencia de Relieve", Icono::Informacion);
             return self.voz.decir(mensaje);
         };
-        let pregunta = "Escribe tu licencia de Casimiro (en blanco para quitarla). Tus alumnos la usarán para los \
+        let pregunta = "Escribe tu licencia de Relieve (en blanco para quitarla). Tus alumnos la usarán para los \
                         mensajes y ejercicios con IA:";
         let actual = usuario.licencia.as_deref().unwrap_or_default();
-        let Some(escrita) = pedir_texto(&self.marco, pregunta, "Licencia de Casimiro", actual) else { return };
+        let Some(escrita) = pedir_texto(&self.marco, pregunta, "Licencia de Relieve", actual) else { return };
         let licencia = normalizar_licencia(&escrita);
         let guardada = self.usuarios.establecer_licencia(usuario.id, licencia.as_deref().unwrap_or_default());
         if let Err(e) = guardada {
@@ -320,7 +320,7 @@ impl Ventana {
             self.voz.decir(format!("Funciones de inteligencia artificial desactivadas. {motivo}"));
             return avisar(&self.marco, &motivo, "IA no disponible", Icono::Informacion);
         }
-        self.voz.decir("Comprobando la licencia con el servidor de Casimiro.");
+        self.voz.decir("Comprobando la licencia con el servidor de Relieve.");
         self.consultar_licencia(|ventana, estado| match estado {
             Ok(estado) => {
                 let mensaje = format!(
@@ -384,7 +384,7 @@ impl Ventana {
     fn anunciar_licencia(&self, mensaje: &str, correcta: bool) {
         self.voz.decir(mensaje);
         let icono = if correcta { Icono::Informacion } else { Icono::Aviso };
-        avisar(&self.marco, mensaje, "Licencia de Casimiro", icono);
+        avisar(&self.marco, mensaje, "Licencia de Relieve", icono);
     }
 
     // --- navegación ------------------------------------------------------------------

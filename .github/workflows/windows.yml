@@ -1,4 +1,4 @@
-name: Casimiro para Windows
+name: Relieve para Windows
 
 # Compila la versión en Rust con las herramientas de Microsoft, la prueba y
 # deja el ejecutable y el instalador en «Artifacts», al final de la ejecución.
@@ -46,7 +46,7 @@ jobs:
 
       - name: La aplicación abre su ventana
         run: |
-          $exe = 'rust\installer\windows\dist\Casimiro.exe'
+          $exe = 'rust\installer\windows\dist\Relieve.exe'
           $p = Start-Process $exe --comprobar-bd -Wait -PassThru
           if ($p.ExitCode) { throw "--comprobar-bd terminó con $($p.ExitCode)" }
           $p = Start-Process $exe -PassThru
@@ -54,7 +54,7 @@ jobs:
           $p.Refresh()
           if ($p.HasExited) { throw "Se cerró sola con código $($p.ExitCode)" }
           "Ventana: «$($p.MainWindowTitle)»"
-          if ($p.MainWindowTitle -ne 'Casimiro') { throw 'No abrió la ventana principal' }
+          if ($p.MainWindowTitle -ne 'Relieve') { throw 'No abrió la ventana principal' }
           $null = $p.CloseMainWindow()
           if (-not $p.WaitForExit(15000)) { throw 'No se cerró' }
           "Código de salida: $($p.ExitCode)"
@@ -63,12 +63,20 @@ jobs:
       - name: El instalador instala y desinstala
         run: |
           $inst = (Get-Item rust\installer\windows\salida\*.exe).FullName
-          $dir = "$env:RUNNER_TEMP\Casimiro"
+          $dir = "$env:RUNNER_TEMP\Relieve"
+          # Restos de una instalación de Casimiro, que deben desaparecer.
+          $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
+          $viejos = "$dir\Casimiro.exe", "$menu\Casimiro\Casimiro.lnk"
+          foreach ($v in $viejos) { $null = New-Item $v -ItemType File -Force }
           $p = Start-Process $inst '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir" -Wait -PassThru
           if ($p.ExitCode) { throw "El instalador terminó con $($p.ExitCode)" }
           Get-ChildItem $dir | Format-Table Name, Length
           Get-Content "$dir\config.ini" -Encoding utf8
-          $p = Start-Process "$dir\Casimiro.exe" --comprobar-bd -Wait -PassThru
+          foreach ($v in $viejos) { if (Test-Path $v) { throw "Queda $v" } }
+          if (Test-Path "$menu\Casimiro") { throw 'Queda el grupo Casimiro en el menú Inicio' }
+          Get-ChildItem "$menu\Relieve*" -Recurse | Format-Table FullName
+          if (-not (Test-Path "$menu\Relieve Mecanografía\*.lnk")) { throw 'Falta el acceso en el menú Inicio' }
+          $p = Start-Process "$dir\Relieve.exe" --comprobar-bd -Wait -PassThru
           if ($p.ExitCode) { throw 'El programa instalado no funciona' }
           $p = Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($p.ExitCode) { throw "El desinstalador terminó con $($p.ExitCode)" }
@@ -77,7 +85,7 @@ jobs:
         run: |
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           & $mp -SignatureUpdate
-          foreach ($f in Get-Item rust\installer\windows\dist\Casimiro.exe, rust\installer\windows\salida\*.exe) {
+          foreach ($f in Get-Item rust\installer\windows\dist\Relieve.exe, rust\installer\windows\salida\*.exe) {
             Get-FileHash $f | Format-List Algorithm, Hash, Path
             & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation
             if ($LASTEXITCODE) { throw "Defender avisa de $($f.Name) o no pudo analizarlo" }
@@ -86,13 +94,13 @@ jobs:
       - name: Guardar el ejecutable
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Casimiro-portable
+          name: Relieve-portable
           path: rust/installer/windows/dist/
           if-no-files-found: error
 
       - name: Guardar el instalador
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Casimiro-instalador
+          name: Relieve-instalador
           path: rust/installer/windows/salida/*.exe
           if-no-files-found: error

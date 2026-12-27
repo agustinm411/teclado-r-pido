@@ -1,7 +1,7 @@
 //! Prueba mínima de accesibilidad: una ventana con cada tipo de control que usa
-//! Casimiro, para revisarla con el lector de pantalla de cada sistema.
+//! Relieve, para revisarla con el lector de pantalla de cada sistema.
 //!
-//!     cargo run -p casimiro --example prueba_accesible
+//!     cargo run -p relieve --example prueba_accesible
 
 #[allow(dead_code)]
 #[path = "../src/accesibilidad.rs"]
