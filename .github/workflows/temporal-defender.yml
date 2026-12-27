@@ -1,0 +1,21 @@
+name: Temporal, analizar el ejecutable anterior
+on:
+  push:
+    paths: [".github/workflows/temporal-defender.yml"]
+permissions:
+  contents: read
+jobs:
+  analizar:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          Get-MpComputerStatus | Format-List AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled
+          & $mp -SignatureUpdate
+          curl.exe -sSfL -o viejo.exe https://github.com/agustinm411/teclado-r-pido/raw/991d4e8adc85a0583fec504ffd81c5438e587667/rust/descargas/Casimiro.exe
+          Get-FileHash viejo.exe | Format-List
+          & $mp -Scan -ScanType 3 -File "$PWD\viejo.exe" -DisableRemediation
+          "Código: $LASTEXITCODE"
+          exit 0
