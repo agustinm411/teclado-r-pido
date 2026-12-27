@@ -140,10 +140,11 @@ impl VistaAlumno {
         p.con_ia.on_click(al(self, Self::ejercicio_con_ia));
         p.progreso.on_click(al(self, |v| v.mostrar_progreso()));
         p.lista.on_item_double_clicked(al(self, |v| v.practicar_elegida()));
-        // En Windows la lista no convierte Enter en doble clic. Se consume: en
+        // En Windows la lista no convierte Enter en doble clic, y solo `char_hook`
+        // lo recibe: antes que él, el diálogo lo toma para sí. Se consume: en
         // GTK sí lo hace y la práctica empezaría dos veces.
         let vista = self.clone();
-        p.lista.on_key_down(move |evento| {
+        p.lista.on_char_hook(move |evento| {
             let WindowEventData::Keyboard(tecla) = &evento else { return };
             if matches!(tecla.get_key_code(), Some(WXK_RETURN | WXK_NUMPAD_ENTER)) {
                 evento.skip(false);

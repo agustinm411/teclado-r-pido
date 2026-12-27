@@ -18,6 +18,9 @@ use crate::interfaz::{BORDE, al, diferir, horizontal, vertical};
 /// Espera tras la última tecla antes de volver al panel.
 const ESPERA_FINAL_MS: i32 = 300;
 
+/// Fondo y texto del alto contraste: amarillo sobre negro.
+const CONTRASTE: (Colour, Colour) = (Colour::rgb(0, 0, 0), Colour::rgb(255, 255, 0));
+
 /// Teclas que no escriben nada: con ellas no se reclama el foco para el campo de
 /// escritura, así Tab y las flechas sirven para moverse por la pantalla.
 fn es_de_navegacion(codigo: i32) -> bool {
@@ -111,8 +114,8 @@ impl Controles {
             &self.metricas,
         ];
         for control in textos.into_iter().chain(self.botones.iter().map(|b| b as &dyn WxWidget)) {
-            control.set_background_color(Colour::rgb(0, 0, 0));
-            control.set_foreground_color(Colour::rgb(255, 255, 0));
+            control.set_background_color(CONTRASTE.0);
+            control.set_foreground_color(CONTRASTE.1);
         }
     }
 
@@ -276,15 +279,26 @@ impl VistaPractica {
         // Texto objetivo: ya escrito, carácter actual y pendiente.
         let posicion = estado.posicion as i64;
         controles.objetivo.set_value(&estado.leccion.contenido);
-        let mut escrito = TextAttr::new();
-        escrito.set_text_colour(Colour::rgb(80, 160, 80));
-        controles.objetivo.set_style(0, posicion, &escrito);
-        if estado.posicion < estado.total() {
-            let mut actual = TextAttr::new();
-            actual.set_text_colour(Colour::rgb(255, 255, 255));
-            actual.set_background_colour(Colour::rgb(0, 90, 180));
-            controles.objetivo.set_style(posicion, posicion + 1, &actual);
-        }
+        // Se da estilo a todos los tramos: en Windows el texto nuevo hereda el
+        // último que se aplicó, no el del control.
+        let (fondo, tinta) = if self.alto_contraste.get() {
+            CONTRASTE
+        } else {
+            (controles.objetivo.get_background_color(), controles.objetivo.get_foreground_color())
+        };
+        let pintar = |desde: i64, hasta: i64, fondo: Colour, tinta: Colour| {
+            if desde < hasta {
+                let mut estilo = TextAttr::new();
+                estilo.set_background_colour(fondo);
+                estilo.set_text_colour(tinta);
+                controles.objetivo.set_style(desde, hasta, &estilo);
+            }
+        };
+        let total = estado.total() as i64;
+        let actual = (posicion + 1).min(total);
+        pintar(0, posicion, fondo, Colour::rgb(80, 160, 80));
+        pintar(posicion, actual, Colour::rgb(0, 90, 180), Colour::rgb(255, 255, 255));
+        pintar(actual, total, fondo, tinta);
         // Sin esto, en un texto largo la parte actual quedaría fuera de la vista.
         controles.objetivo.set_insertion_point(posicion);
 
