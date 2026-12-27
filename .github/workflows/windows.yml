@@ -1,0 +1,98 @@
+name: Casimiro para Windows
+
+# Compila la versión en Rust con las herramientas de Microsoft, la prueba y
+# deja el ejecutable y el instalador en «Artifacts», al final de la ejecución.
+
+on:
+  push:
+    paths: ["rust/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Compilar la aplicación y el instalador
+        shell: cmd
+        run: call rust\installer\windows\construir.bat
+
+      - name: Pruebas del núcleo y del servidor
+        working-directory: rust
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo test --locked -p casimiro-nucleo -p casimiro-servidor
+
+      - name: La aplicación abre su ventana
+        run: |
+          $exe = 'rust\installer\windows\dist\Casimiro.exe'
+          $p = Start-Process $exe --comprobar-bd -Wait -PassThru
+          if ($p.ExitCode) { throw "--comprobar-bd terminó con $($p.ExitCode)" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 15
+          $p.Refresh()
+          if ($p.HasExited) { throw "Se cerró sola con código $($p.ExitCode)" }
+          "Ventana: «$($p.MainWindowTitle)»"
+          if ($p.MainWindowTitle -ne 'Casimiro') { throw 'No abrió la ventana principal' }
+          $null = $p.CloseMainWindow()
+          if (-not $p.WaitForExit(15000)) { throw 'No se cerró' }
+          "Código de salida: $($p.ExitCode)"
+          if ($p.ExitCode) { exit 1 }
+
+      - name: El instalador instala y desinstala
+        run: |
+          $inst = (Get-Item rust\installer\windows\salida\*.exe).FullName
+          $dir = "$env:RUNNER_TEMP\Casimiro"
+          $p = Start-Process $inst '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode) { throw "El instalador terminó con $($p.ExitCode)" }
+          Get-ChildItem $dir | Format-Table Name, Length
+          Get-Content "$dir\config.ini" -Encoding utf8
+          $p = Start-Process "$dir\Casimiro.exe" --comprobar-bd -Wait -PassThru
+          if ($p.ExitCode) { throw 'El programa instalado no funciona' }
+          $p = Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($p.ExitCode) { throw "El desinstalador terminó con $($p.ExitCode)" }
+
+      - name: Análisis con Microsoft Defender
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate
+          foreach ($f in Get-Item rust\installer\windows\dist\Casimiro.exe, rust\installer\windows\salida\*.exe) {
+            Get-FileHash $f | Format-List Algorithm, Hash, Path
+            & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation
+            if ($LASTEXITCODE) { throw "Defender avisa de $($f.Name) o no pudo analizarlo" }
+          }
+
+      - name: Guardar el ejecutable
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Casimiro-portable
+          path: rust/installer/windows/dist/
+          if-no-files-found: error
+
+      - name: Guardar el instalador
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Casimiro-instalador
+          path: rust/installer/windows/salida/*.exe
+          if-no-files-found: error
