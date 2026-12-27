@@ -32,7 +32,7 @@ impl VistaLogin {
         let sizer = vertical();
         let titulo = texto(&panel, "Relieve", 28);
         sizer.add(&titulo, 0, BORDE | SizerFlag::AlignCenterHorizontal, 15);
-        let lema = texto(&panel, "Aprende a escribir con el profe Casimiro", 16);
+        let lema = texto(&panel, "Aprende a escribir al tacto", 16);
         let lados = SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom;
         sizer.add(&lema, 0, lados | SizerFlag::AlignCenterHorizontal, 10);
 
@@ -73,9 +73,8 @@ impl VistaLogin {
         autonomo.on_click(al(&vista, Self::crear_autonomo));
         profesor.on_click(al(&vista, Self::crear_profesor));
         vista.voz.decir(
-            "¡Hola! Soy el profe Casimiro y me alegra mucho que estés aquí. Vamos a aprender a escribir juntos, a \
-             tu ritmo y sin prisas. Escribe tu nombre y tu contraseña. Con Tab pasas de un campo a otro, y con \
-             Enter entramos.",
+            "¡Hola! Te damos la bienvenida a Relieve. Aquí aprenderás a escribir al tacto, a tu ritmo y sin prisas. \
+             Escribe tu nombre y tu contraseña. Con Tab pasas de un campo a otro, y con Enter entras.",
         );
         vista
     }
