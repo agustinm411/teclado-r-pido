@@ -3,8 +3,8 @@
 Mecanografía en español, accesible para personas ciegas o con baja visión. Es la
 versión 2 de Casimiro, escrita en Rust. El nombre recuerda las marcas en relieve
 de la F y la J, que indican dónde poner los dedos sin mirar; Casimiro sigue siendo
-el profe que guía las prácticas. Hace lo mismo que la versión en Python y usa sus
-mismos datos. Lo que cambia está en [MIGRACION.md](MIGRACION.md); los perfiles,
+el profe que guía las prácticas. Usa los mismos datos que la versión en
+Python. Lo que cambia está en [MIGRACION.md](MIGRACION.md); los perfiles,
 los tipos de uso y las licencias se explican en el [README principal](../README.md).
 
 ## Estructura

@@ -1,5 +1,5 @@
-//! Las mismas entradas dan los mismos resultados que la versión en Python
-//! (`generar_vectores.py`).
+//! Las mismas entradas dan los mismos resultados que daba la versión en Python,
+//! guardados en `vectores.json`.
 
 use casimiro_nucleo::controladores::practica::{TipoEjercicio, detectar_tipo, segmentar};
 use casimiro_nucleo::modelos::lecciones::Leccion;
