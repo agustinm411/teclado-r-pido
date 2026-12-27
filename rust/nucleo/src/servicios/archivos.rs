@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use crate::error::{Error, Resultado};
 use crate::modelos::lecciones::{Leccion, NuevaLeccion};
 
-pub const FORMATO: &str = "casimiro-ejercicios";
+pub const FORMATO: &str = "relieve-ejercicios";
 pub const VERSION: i64 = 1;
 
 /// Escribe las lecciones en `ruta`. Devuelve cuántas se exportaron.

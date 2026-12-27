@@ -4,10 +4,10 @@
 
 use std::cell::RefCell;
 
-use casimiro_nucleo::modelos::configuracion::{
+use relieve_nucleo::modelos::configuracion::{
     ConfiguracionAlumno, Criterios, RANGO_APROBACIONES, RANGO_INTENTOS, RANGO_PPM, RANGO_PRECISION,
 };
-use casimiro_nucleo::modelos::lecciones::Leccion;
+use relieve_nucleo::modelos::lecciones::Leccion;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

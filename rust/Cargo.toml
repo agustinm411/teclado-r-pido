@@ -19,5 +19,5 @@ debug = 1
 opt-level = 2
 
 # PBKDF2 es genérico: se compila dentro del núcleo.
-[profile.dev.package.casimiro-nucleo]
+[profile.dev.package.relieve-nucleo]
 opt-level = 2

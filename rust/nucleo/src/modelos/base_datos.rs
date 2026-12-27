@@ -2,7 +2,7 @@
 //!
 //! La aplicación admite dos motores, pensados para dos tipos de uso:
 //!
-//! * **sqlite** (uso personal): un archivo local (`~/.casimiro/datos.db`), sin
+//! * **sqlite** (uso personal): un archivo local (`~/.relieve/datos.db`), sin
 //!   servidor ni configuración. Es el motor por defecto.
 //! * **mariadb** (uso institucional): un servidor MariaDB (10.5 o superior)
 //!   compartido por los equipos del aula.
@@ -10,8 +10,8 @@
 //! El motor y los datos de conexión se resuelven por este orden: opciones
 //! indicadas en el código, variables de entorno, archivo de configuración y
 //! valores por defecto. El archivo de configuración lo escribe el instalador
-//! y se busca en: la ruta de `CASIMIRO_BD_CONFIG`, `config.ini` junto al
-//! ejecutable y `~/.casimiro/config.ini`.
+//! y se busca en: la ruta de `RELIEVE_BD_CONFIG`, `config.ini` junto al
+//! ejecutable y `~/.relieve/config.ini`.
 //!
 //! ```ini
 //! [base_de_datos]
@@ -24,15 +24,13 @@
 //! motor = mariadb
 //! host = 127.0.0.1
 //! puerto = 3306
-//! usuario = casimiro
-//! contrasena = casimiro
-//! nombre = casimiro
+//! usuario = relieve
+//! contrasena = relieve
+//! nombre = relieve
 //! ```
 //!
-//! Variables equivalentes: `CASIMIRO_BD_MOTOR`, `_RUTA`, `_HOST`, `_PUERTO`,
-//! `_USUARIO`, `_CONTRASENA` y `_NOMBRE`. Se siguen aceptando las `TECLA_BD_*`
-//! y la carpeta `~/.teclaexperta` de cuando la aplicación se llamaba
-//! TeclaExperta.
+//! Variables equivalentes: `RELIEVE_BD_MOTOR`, `_RUTA`, `_HOST`, `_PUERTO`,
+//! `_USUARIO`, `_CONTRASENA` y `_NOMBRE`.
 //!
 //! Con MariaDB, si la base está vacía y existe la base SQLite personal, sus
 //! datos se importan automáticamente una sola vez.
@@ -78,30 +76,12 @@ pub struct BaseDatos {
 }
 
 pub fn carpeta_datos() -> PathBuf {
-    carpeta_personal().join(".casimiro")
+    std::env::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(".relieve")
 }
 
-fn carpeta_antigua() -> PathBuf {
-    carpeta_personal().join(".teclaexperta")
-}
-
-fn carpeta_personal() -> PathBuf {
-    std::env::home_dir().unwrap_or_else(|| PathBuf::from("."))
-}
-
-/// Renombra `~/.teclaexperta` a `~/.casimiro`, una sola vez. Si no se puede,
-/// las rutas antiguas siguen sirviendo.
-fn migrar_carpeta_antigua() {
-    if carpeta_antigua().is_dir() && !carpeta_datos().exists() {
-        let _ = std::fs::rename(carpeta_antigua(), carpeta_datos());
-    }
-}
-
-/// Lee `CASIMIRO_BD_*`, o `TECLA_BD_*` de versiones anteriores.
+/// Lee una variable `RELIEVE_BD_*`.
 fn variable(sufijo: &str) -> Option<String> {
-    ["CASIMIRO_BD_", "TECLA_BD_"]
-        .iter()
-        .find_map(|p| std::env::var(format!("{p}{sufijo}")).ok().filter(|v| !v.is_empty()))
+    std::env::var(format!("RELIEVE_BD_{sufijo}")).ok().filter(|v| !v.is_empty())
 }
 
 fn rutas_config() -> Vec<PathBuf> {
@@ -110,7 +90,6 @@ fn rutas_config() -> Vec<PathBuf> {
         rutas.push(carpeta.join("config.ini"));
     }
     rutas.push(carpeta_datos().join("config.ini"));
-    rutas.push(carpeta_antigua().join("config.ini"));
     rutas
 }
 
@@ -131,7 +110,7 @@ fn puerto_valido(valor: &str) -> Resultado<u16> {
     valor.trim().parse().ok().filter(|p| *p != 0).ok_or_else(|| {
         Error::BaseDatos(format!(
             "El puerto de MariaDB no es válido: «{valor}». Indique un número entre 1 y 65535 en config.ini o en \
-             CASIMIRO_BD_PUERTO."
+             RELIEVE_BD_PUERTO."
         ))
     })
 }
@@ -166,7 +145,6 @@ const COLUMNAS_NUEVAS: [(&str, &str, &str, &str); 7] = [
 
 impl BaseDatos {
     pub fn abrir(opciones: Opciones) -> Resultado<BaseDatos> {
-        migrar_carpeta_antigua();
         Self::abrir_con_config(opciones, &leer_config("base_de_datos"))
     }
 
@@ -186,17 +164,11 @@ impl BaseDatos {
     // --- SQLite (uso personal) ---------------------------------------------
 
     fn abrir_sqlite(opciones: Opciones, config: &Seccion) -> Resultado<BaseDatos> {
-        let por_defecto = carpeta_datos().join("datos.db");
-        let mut ruta = opciones
+        let ruta = opciones
             .ruta
             .or_else(|| variable("RUTA").map(PathBuf::from))
             .or_else(|| config.get("ruta").filter(|r| !r.is_empty()).map(PathBuf::from))
-            .unwrap_or_else(|| por_defecto.clone());
-        let antigua = carpeta_antigua().join("datos.db");
-        if ruta == por_defecto && !ruta.exists() && antigua.exists() {
-            // La carpeta antigua no se pudo renombrar: se sigue usando.
-            ruta = antigua;
-        }
+            .unwrap_or_else(|| carpeta_datos().join("datos.db"));
         let no_abre = |e: String| {
             Error::BaseDatos(format!("No se pudo abrir la base de datos SQLite en {}: {e}", ruta.display()))
         };
@@ -264,16 +236,16 @@ impl BaseDatos {
     // --- MariaDB (uso institucional) ---------------------------------------
 
     fn abrir_mariadb(opciones: Opciones, config: &Seccion) -> Resultado<BaseDatos> {
-        let nombre = resolver(opciones.nombre, "NOMBRE", config, "nombre", "casimiro").replace('`', "");
+        let nombre = resolver(opciones.nombre, "NOMBRE", config, "nombre", "relieve").replace('`', "");
         let host = resolver(opciones.host, "HOST", config, "host", "127.0.0.1");
         let puerto = puerto_valido(&resolver(opciones.puerto, "PUERTO", config, "puerto", "3306"))?;
-        let usuario = resolver(opciones.usuario, "USUARIO", config, "usuario", "casimiro");
+        let usuario = resolver(opciones.usuario, "USUARIO", config, "usuario", "relieve");
         // Una contraseña vacía indicada a propósito es válida.
         let contrasena = opciones
             .contrasena
             .or_else(|| variable("CONTRASENA"))
             .or_else(|| config.get("contrasena").cloned())
-            .unwrap_or_else(|| "casimiro".into());
+            .unwrap_or_else(|| "relieve".into());
         let base = mysql::OptsBuilder::new()
             .ip_or_hostname(Some(host.clone()))
             .tcp_port(puerto)
@@ -297,7 +269,7 @@ impl BaseDatos {
             Error::BaseDatos(format!(
                 "No se pudo conectar con el servidor MariaDB en {host}:{puerto} (usuario {usuario}, base {nombre}): \
                  {e}. Compruebe que el servidor está en marcha y que los datos de conexión del archivo config.ini (o \
-                 de las variables de entorno CASIMIRO_BD_*) son correctos."
+                 de las variables de entorno RELIEVE_BD_*) son correctos."
             ))
         })?;
         let bd = BaseDatos { conexion, motor: Motor::Mariadb, nombre };
@@ -308,10 +280,7 @@ impl BaseDatos {
                 bd.nombre
             ))
         })?;
-        let origen = opciones.importar_de.unwrap_or_else(|| {
-            let actual = carpeta_datos().join("datos.db");
-            if actual.exists() { actual } else { carpeta_antigua().join("datos.db") }
-        });
+        let origen = opciones.importar_de.unwrap_or_else(|| carpeta_datos().join("datos.db"));
         bd.importar_sqlite(&origen);
         Ok(bd)
     }

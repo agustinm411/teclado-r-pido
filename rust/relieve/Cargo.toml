@@ -6,7 +6,7 @@ edition.workspace = true
 license-file.workspace = true
 
 [dependencies]
-casimiro-nucleo = { path = "../nucleo" }
+relieve-nucleo = { path = "../nucleo" }
 wxdragon = "0.9.25"
 
 [build-dependencies]

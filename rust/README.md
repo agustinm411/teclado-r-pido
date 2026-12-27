@@ -1,10 +1,7 @@
 # Relieve (Rust)
 
-Mecanografía en español, accesible para personas ciegas o con baja visión. Es la
-versión 2 de Casimiro, escrita en Rust. El nombre recuerda las marcas en relieve
-de la F y la J, que indican dónde poner los dedos sin mirar. Usa los mismos datos que la versión en
-Python. Lo que cambia está en [MIGRACION.md](MIGRACION.md); los perfiles,
-los tipos de uso y las licencias se explican en el [README principal](../README.md).
+Mecanografía en español, accesible para personas ciegas o con baja visión. Los
+perfiles, los tipos de uso y las licencias se explican en el [README principal](../README.md).
 
 ## Estructura
 
@@ -14,7 +11,7 @@ nucleo/      Datos, reglas y servicios, sin interfaz
   src/controladores/  Permisos, práctica, ejercicios
   src/servicios/      Voz, cliente de IA, contraseñas, importar y exportar
 relieve/     Aplicación de escritorio (wxWidgets mediante wxDragon)
-servidor/    Servidor de IA (casimiro-ia) y administración de licencias (admin)
+servidor/    Servidor de IA (relieve-ia) y administración de licencias (admin)
 installer/   Instaladores de Linux y Windows
 pruebas/     Prueba automática de la interfaz
 ```
@@ -44,10 +41,10 @@ ventanas.
 
 ## Instaladores
 
-- **Linux**: `installer/linux/instalar.sh`, con las opciones de siempre
-  (`--ayuda` las muestra). Ya no hace falta Python.
+- **Linux**: `installer/linux/instalar.sh`, interactivo o con opciones
+  (`--ayuda` las muestra).
 - **Windows**: `installer\windows\construir.bat` genera el instalador con Inno
-  Setup 6. Actualiza la instalación de la versión en Python.
+  Setup 6.
 
 GitHub Actions compila y prueba la versión de Windows con cada cambio en `rust/`
 (`.github/workflows/windows.yml`). El ejecutable y el instalador quedan en
@@ -56,10 +53,10 @@ GitHub Actions compila y prueba la versión de Windows con cada cambio en `rust/
 ## Pruebas
 
 ```bash
-cargo test -p casimiro-nucleo -p casimiro-servidor
+cargo test -p relieve-nucleo -p relieve-servidor
 ```
 
-Con `CASIMIRO_PRUEBAS_MOTOR=mariadb` las del núcleo usan MariaDB, con los mismos
+Con `RELIEVE_PRUEBAS_MOTOR=mariadb` las del núcleo usan MariaDB, con los mismos
 permisos que indica el README principal.
 
 La prueba de la interfaz maneja la aplicación con el teclado y la lee con la API
@@ -68,3 +65,10 @@ de los lectores de pantalla. Las instrucciones están al principio de
 
 `cargo run -p relieve --example prueba_accesible` abre una ventana con un
 control de cada tipo, para revisarlos con un lector de pantalla.
+
+## Sin comprobar
+
+- **Windows con lector de pantalla**: falta usarla con NVDA y JAWS y oír la voz
+  SAPI. El manejo de los diálogos solo se probó en Wine.
+- **Orca**: se comprobó lo que recibe el lector, no cómo lo lee.
+- **IA real**: se probó con una API de Anthropic de imitación.

@@ -3,10 +3,10 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::{Error, Resultado};
-use casimiro_nucleo::controladores::auth::ControladorAuth;
-use casimiro_nucleo::modelos::usuarios::Usuario;
-use casimiro_nucleo::servicios::voz::ServicioVoz;
+use relieve_nucleo::{Error, Resultado};
+use relieve_nucleo::controladores::auth::ControladorAuth;
+use relieve_nucleo::modelos::usuarios::Usuario;
+use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

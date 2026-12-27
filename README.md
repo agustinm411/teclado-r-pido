@@ -9,10 +9,6 @@ personaliza el profesor para cada alumno.
 Está escrita en Rust y usa los controles nativos del sistema. El código, la
 compilación y las pruebas se explican en [`rust/README.md`](rust/README.md).
 
-Es la continuación de Casimiro, escrita en Python, y usa sus mismos datos. Los
-cambios están en [`rust/MIGRACION.md`](rust/MIGRACION.md). El nombre anterior se
-conserva en la carpeta de datos, las variables y la base de datos.
-
 ## Síntesis de voz
 
 La voz sintética (SAPI 5 en Windows, espeak-ng en Linux) **dicta al usuario lo que debe escribir** antes y
@@ -38,16 +34,16 @@ La aplicación admite dos motores según el tipo de uso, elegido durante la
 instalación (o en `config.ini`):
 
 - **Personal (SQLite)** — un solo equipo. Los datos se guardan en el archivo
-  local `~/.casimiro/datos.db`; no necesita servidor ni configuración.
+  local `~/.relieve/datos.db`; no necesita servidor ni configuración.
   Es el motor por defecto.
 - **Institucional (MariaDB)** — aula o red. Los datos se guardan en un
   servidor **MariaDB** (10.5 o superior) compartido.
   Preparación del servidor con los valores por defecto:
 
 ```sql
-CREATE DATABASE casimiro CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
-CREATE USER 'casimiro'@'%' IDENTIFIED BY 'una_contraseña_propia';
-GRANT ALL PRIVILEGES ON casimiro.* TO 'casimiro'@'%';
+CREATE DATABASE relieve CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+CREATE USER 'relieve'@'%' IDENTIFIED BY 'una_contraseña_propia';
+GRANT ALL PRIVILEGES ON relieve.* TO 'relieve'@'%';
 ```
 
 **Seguridad en uso institucional.** Cada equipo del aula se conecta
@@ -63,16 +59,16 @@ para reducir el riesgo:
   la versión nueva, por si hay cambios de esquema:
 
   ```sql
-  REVOKE ALL PRIVILEGES ON casimiro.* FROM 'casimiro'@'%';
-  GRANT SELECT, INSERT, UPDATE, DELETE ON casimiro.* TO 'casimiro'@'%';
+  REVOKE ALL PRIVILEGES ON relieve.* FROM 'relieve'@'%';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON relieve.* TO 'relieve'@'%';
   ```
 
-- Limite el host del usuario a la red del aula (`'casimiro'@'192.168.1.%'`
+- Limite el host del usuario a la red del aula (`'relieve'@'192.168.1.%'`
   en lugar de `'%'`) y no exponga el puerto 3306 fuera de ella.
-- Haga copias de seguridad periódicas (`mariadb-dump casimiro`).
+- Haga copias de seguridad periódicas (`mariadb-dump relieve`).
 
 La elección y los datos de conexión se leen del archivo `config.ini`
-(junto a la aplicación o en `~/.casimiro/config.ini`), que escriben
+(junto a la aplicación o en `~/.relieve/config.ini`), que escriben
 los instaladores:
 
 ```ini
@@ -81,30 +77,21 @@ motor = sqlite          ; o mariadb
 ; solo para mariadb:
 host = 127.0.0.1
 puerto = 3306
-usuario = casimiro
+usuario = relieve
 contrasena = ...
-nombre = casimiro
+nombre = relieve
 ```
 
-Las variables de entorno `CASIMIRO_BD_MOTOR`, `CASIMIRO_BD_RUTA`,
-`CASIMIRO_BD_HOST`, `CASIMIRO_BD_PUERTO`, `CASIMIRO_BD_USUARIO`,
-`CASIMIRO_BD_CONTRASENA` y `CASIMIRO_BD_NOMBRE` tienen prioridad sobre el
-archivo (las antiguas `TECLA_BD_*` se siguen aceptando).
+Las variables de entorno `RELIEVE_BD_MOTOR`, `RELIEVE_BD_RUTA`,
+`RELIEVE_BD_HOST`, `RELIEVE_BD_PUERTO`, `RELIEVE_BD_USUARIO`,
+`RELIEVE_BD_CONTRASENA` y `RELIEVE_BD_NOMBRE` tienen prioridad sobre el
+archivo.
 
-**Instalaciones anteriores (TeclaExperta):** la carpeta `~/.teclaexperta` se
-renombra sola a `~/.casimiro` al arrancar, y el `config.ini` existente sigue
-valiendo tal cual, porque guarda los datos de conexión de forma explícita.
-
-Con MariaDB, al arrancar por primera vez, si existe la antigua base SQLite y
+Con MariaDB, al arrancar por primera vez, si existe la base SQLite personal y
 la base del servidor está vacía, **los datos se importan automáticamente**.
 
-**Al actualizar una instalación institucional, actualice todos los equipos a la
-vez:** las contraseñas se guardan ahora con PBKDF2 y se convierten al formato
-nuevo en el primer inicio de sesión desde un equipo actualizado; la versión
-anterior no entiende ese formato y rechazaría a ese usuario.
-
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
-ahorro de peticiones de IA) se guardan en `~/.casimiro/preferencias.ini`, no
+ahorro de peticiones de IA) se guardan en `~/.relieve/preferencias.ini`, no
 en la base de datos: en uso institucional la base la comparten todos los
 equipos. La licencia de Relieve va con cada profesor (columna de la tabla
 de usuarios), así que en uso institucional le sigue a cualquier equipo del
@@ -118,7 +105,7 @@ que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
 **La licencia es del profesor.** Cada profesor (y cada usuario autónomo)
-tiene su propia **licencia** (`CAS-XXXXX-XXXXX-XXXXX-XXXXX`); sus alumnos la
+tiene su propia **licencia** (`REL-XXXXX-XXXXX-XXXXX-XXXXX`); sus alumnos la
 usan sin verla, tanto para los mensajes motivacionales como para los
 ejercicios con IA si el profesor se los habilita, y consumen la cuota del
 profesor. Un alumno cuyo profesor no tiene licencia oye que la IA se
@@ -142,16 +129,16 @@ Las licencias se crean y administran en el servidor (véase
 El profesor introduce su licencia desde el menú **Opciones, Licencia de
 Relieve**; para los alumnos el menú está deshabilitado. Los instaladores
 pueden escribir una **licencia por defecto** en `config.ini` (también vale la
-variable de entorno `CASIMIRO_LICENCIA`): la recibe automáticamente el primer
+variable de entorno `RELIEVE_LICENCIA`): la recibe automáticamente el primer
 profesor o autónomo que inicie sesión sin licencia propia, lo que basta en
 una instalación con un solo profesor. La dirección del servidor es
 `URL_SERVIDOR_POR_DEFECTO` en `rust/nucleo/src/servicios/ia.rs` (cámbiela antes de
-generar los instaladores), o bien `CASIMIRO_IA_URL` o `config.ini`:
+generar los instaladores), o bien `RELIEVE_IA_URL` o `config.ini`:
 
 ```ini
 [ia]
 url = https://ia.su-dominio.com   ; opcional: otro servidor
-licencia = CAS-XXXXX-XXXXX-XXXXX-XXXXX
+licencia = REL-XXXXX-XXXXX-XXXXX-XXXXX
 ```
 
 El **ahorro de peticiones** (menú Opciones, activado por defecto) guarda las

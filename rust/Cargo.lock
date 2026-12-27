@@ -259,46 +259,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
-name = "casimiro-nucleo"
-version = "2.0.0"
-dependencies = [
- "chrono",
- "getrandom 0.3.4",
- "hex",
- "mysql",
- "parking_lot",
- "pbkdf2",
- "rusqlite",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
- "tempfile",
- "unicode-normalization",
- "ureq",
- "windows",
- "winreg",
-]
-
-[[package]]
-name = "casimiro-servidor"
-version = "2.0.0"
-dependencies = [
- "axum",
- "chrono",
- "clap",
- "getrandom 0.3.4",
- "hex",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "tokio",
- "tower",
- "ureq",
-]
-
-[[package]]
 name = "cc"
 version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1556,9 +1516,49 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 name = "relieve"
 version = "2.0.0"
 dependencies = [
- "casimiro-nucleo",
  "embed-manifest",
+ "relieve-nucleo",
  "wxdragon",
+]
+
+[[package]]
+name = "relieve-nucleo"
+version = "2.0.0"
+dependencies = [
+ "chrono",
+ "getrandom 0.3.4",
+ "hex",
+ "mysql",
+ "parking_lot",
+ "pbkdf2",
+ "rusqlite",
+ "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "tempfile",
+ "unicode-normalization",
+ "ureq",
+ "windows",
+ "winreg",
+]
+
+[[package]]
+name = "relieve-servidor"
+version = "2.0.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "clap",
+ "getrandom 0.3.4",
+ "hex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tower",
+ "ureq",
 ]
 
 [[package]]

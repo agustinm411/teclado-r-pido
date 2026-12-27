@@ -4,22 +4,22 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::Resultado;
-use casimiro_nucleo::controladores::alumno::ControladorAlumno;
-use casimiro_nucleo::controladores::auth::ControladorAuth;
-use casimiro_nucleo::controladores::practica::{ControladorPractica, OpcionesPractica, ServiciosPractica};
-use casimiro_nucleo::controladores::profesor::ControladorProfesor;
-use casimiro_nucleo::modelos::base_datos::{BaseDatos, Motor, Opciones};
-use casimiro_nucleo::modelos::cache_ia::ModeloCacheIa;
-use casimiro_nucleo::modelos::configuracion::ModeloConfiguracion;
-use casimiro_nucleo::modelos::lecciones::{Leccion, ModeloLecciones};
-use casimiro_nucleo::modelos::preferencias::{ModeloPreferencias, PreferenciasLocales};
-use casimiro_nucleo::modelos::sesiones::ModeloSesiones;
-use casimiro_nucleo::modelos::usuarios::{ModeloUsuarios, TipoUsuario, Usuario};
-use casimiro_nucleo::servicios::ia::{
+use relieve_nucleo::Resultado;
+use relieve_nucleo::controladores::alumno::ControladorAlumno;
+use relieve_nucleo::controladores::auth::ControladorAuth;
+use relieve_nucleo::controladores::practica::{ControladorPractica, OpcionesPractica, ServiciosPractica};
+use relieve_nucleo::controladores::profesor::ControladorProfesor;
+use relieve_nucleo::modelos::base_datos::{BaseDatos, Motor, Opciones};
+use relieve_nucleo::modelos::cache_ia::ModeloCacheIa;
+use relieve_nucleo::modelos::configuracion::ModeloConfiguracion;
+use relieve_nucleo::modelos::lecciones::{Leccion, ModeloLecciones};
+use relieve_nucleo::modelos::preferencias::{ModeloPreferencias, PreferenciasLocales};
+use relieve_nucleo::modelos::sesiones::ModeloSesiones;
+use relieve_nucleo::modelos::usuarios::{ModeloUsuarios, TipoUsuario, Usuario};
+use relieve_nucleo::servicios::ia::{
     EstadoLicencia, GeneradorIa, ServicioIa, licencia_por_defecto, normalizar_licencia, nuevo_id_equipo,
 };
-use casimiro_nucleo::servicios::voz::{
+use relieve_nucleo::servicios::voz::{
     Ajustes, ServicioVoz, TONO_NEUTRO, VELOCIDAD_MAX, VELOCIDAD_MIN, listar_voces,
 };
 use wxdragon::prelude::*;
@@ -101,7 +101,6 @@ impl Ventana {
         let equipo = id_de_instalacion(&preferencias, &locales)?;
         let ia = Arc::new(ServicioIa::nuevo(Some(ModeloCacheIa::nuevo(bd.clone())), &equipo));
         ia.establecer_ahorro(locales.obtener("ia_ahorro").is_none_or(|v| v == "1"));
-        migrar_licencia_de_instalacion(&preferencias, &usuarios)?;
 
         let ventana = Rc::new(Ventana {
             marco,
@@ -531,14 +530,4 @@ fn id_de_instalacion(preferencias: &ModeloPreferencias, locales: &PreferenciasLo
     let id = guardado(locales.obtener("equipo_id")).unwrap_or_else(nuevo_id_equipo);
     preferencias.establecer("equipo_id", &id)?;
     Ok(id)
-}
-
-/// Reparte la antigua licencia única de la instalación entre los profesores y
-/// autónomos que aún no tengan ninguna, una sola vez.
-fn migrar_licencia_de_instalacion(preferencias: &ModeloPreferencias, usuarios: &ModeloUsuarios) -> Resultado<()> {
-    if let Some(antigua) = preferencias.obtener("licencia_casimiro")?.filter(|l| !l.is_empty()) {
-        usuarios.asignar_licencia_a_quien_no_tenga(&antigua)?;
-        preferencias.establecer("licencia_casimiro", "")?;
-    }
-    Ok(())
 }

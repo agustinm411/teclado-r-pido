@@ -5,12 +5,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::Resultado;
-use casimiro_nucleo::controladores::ejercicios::GestionEjercicios;
-use casimiro_nucleo::controladores::profesor::ControladorProfesor;
-use casimiro_nucleo::modelos::configuracion::CambiosConfiguracion;
-use casimiro_nucleo::modelos::usuarios::Usuario;
-use casimiro_nucleo::servicios::voz::ServicioVoz;
+use relieve_nucleo::Resultado;
+use relieve_nucleo::controladores::ejercicios::GestionEjercicios;
+use relieve_nucleo::controladores::profesor::ControladorProfesor;
+use relieve_nucleo::modelos::configuracion::CambiosConfiguracion;
+use relieve_nucleo::modelos::usuarios::Usuario;
+use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

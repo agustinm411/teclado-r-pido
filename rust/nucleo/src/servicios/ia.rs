@@ -6,9 +6,9 @@
 //!
 //! La licencia es de cada profesor o autónomo; el alumno usa la de su
 //! profesor. La ventana principal la fija al iniciar sesión. La variable
-//! `CASIMIRO_LICENCIA` o la sección `[ia]` de `config.ini` dan una licencia por
+//! `RELIEVE_LICENCIA` o la sección `[ia]` de `config.ini` dan una licencia por
 //! defecto, que recibe el primer profesor o autónomo que entre sin licencia.
-//! La dirección del servidor sale de `CASIMIRO_IA_URL`, de `[ia] url` en
+//! La dirección del servidor sale de `RELIEVE_IA_URL`, de `[ia] url` en
 //! `config.ini` o de [`URL_SERVIDOR_POR_DEFECTO`].
 //!
 //! Ahorro: las respuestas se guardan en una reserva persistente. Cuando una
@@ -31,7 +31,7 @@ use crate::modelos::usuarios;
 
 /// Dirección pública del servidor de IA. Cámbiela aquí antes de generar los
 /// instaladores, o indíquela en config.ini.
-pub const URL_SERVIDOR_POR_DEFECTO: &str = "https://ia.casimiro.example.com";
+pub const URL_SERVIDOR_POR_DEFECTO: &str = "https://ia.relieve.example.com";
 
 /// La IA tarda unos segundos en generar.
 const TIEMPO_ESPERA: Duration = Duration::from_secs(60);
@@ -163,7 +163,7 @@ pub fn normalizar_licencia(licencia: &str) -> Option<String> {
 /// Licencia que trae la instalación. No se usa directamente: se asigna al
 /// primer profesor o autónomo que inicie sesión sin licencia propia.
 pub fn licencia_por_defecto() -> Option<String> {
-    std::env::var("CASIMIRO_LICENCIA")
+    std::env::var("RELIEVE_LICENCIA")
         .ok()
         .filter(|l| !l.is_empty())
         .or_else(|| leer_config("ia").remove("licencia"))
@@ -246,7 +246,7 @@ impl ServicioIa {
     /// `equipo_id` debe ser el guardado en las preferencias locales: uno nuevo
     /// en cada arranque contaría como otro equipo.
     pub fn nuevo(cache: Option<ModeloCacheIa>, equipo_id: &str) -> Self {
-        let url = std::env::var("CASIMIRO_IA_URL")
+        let url = std::env::var("RELIEVE_IA_URL")
             .ok()
             .filter(|u| !u.is_empty())
             .or_else(|| leer_config("ia").remove("url").filter(|u| !u.is_empty()))

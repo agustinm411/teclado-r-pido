@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use casimiro_nucleo::Error;
+use relieve_nucleo::Error;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

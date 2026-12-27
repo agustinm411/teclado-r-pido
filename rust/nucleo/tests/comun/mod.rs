@@ -1,35 +1,35 @@
 //! Entorno compartido por las pruebas de integración.
 //!
-//! Por defecto usan SQLite. Con `CASIMIRO_PRUEBAS_MOTOR=mariadb` corren contra
-//! un servidor MariaDB (127.0.0.1:3306, usuario y contraseña «casimiro», o lo
-//! que digan las variables `CASIMIRO_BD_*`), con una base efímera por prueba.
+//! Por defecto usan SQLite. Con `RELIEVE_PRUEBAS_MOTOR=mariadb` corren contra
+//! un servidor MariaDB (127.0.0.1:3306, usuario y contraseña «relieve», o lo
+//! que digan las variables `RELIEVE_BD_*`), con una base efímera por prueba.
 #![allow(dead_code)]
 
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use casimiro_nucleo::controladores::alumno::ControladorAlumno;
-use casimiro_nucleo::controladores::auth::ControladorAuth;
-use casimiro_nucleo::controladores::practica::{ControladorPractica, OpcionesPractica, ServiciosPractica};
-use casimiro_nucleo::controladores::profesor::ControladorProfesor;
-use casimiro_nucleo::modelos::base_datos::{BaseDatos, Opciones};
-use casimiro_nucleo::modelos::configuracion::{ConfiguracionAlumno, Criterios, ModeloConfiguracion};
-use casimiro_nucleo::modelos::lecciones::{Leccion, ModeloLecciones, NuevaLeccion};
-use casimiro_nucleo::modelos::sesiones::ModeloSesiones;
-use casimiro_nucleo::modelos::usuarios::{ModeloUsuarios, Usuario};
-use casimiro_nucleo::servicios::ia::{EjercicioGenerado, GeneradorIa};
-use casimiro_nucleo::servicios::voz::{Ajustes, ServicioVoz};
-use casimiro_nucleo::{Error, Resultado};
+use relieve_nucleo::controladores::alumno::ControladorAlumno;
+use relieve_nucleo::controladores::auth::ControladorAuth;
+use relieve_nucleo::controladores::practica::{ControladorPractica, OpcionesPractica, ServiciosPractica};
+use relieve_nucleo::controladores::profesor::ControladorProfesor;
+use relieve_nucleo::modelos::base_datos::{BaseDatos, Opciones};
+use relieve_nucleo::modelos::configuracion::{ConfiguracionAlumno, Criterios, ModeloConfiguracion};
+use relieve_nucleo::modelos::lecciones::{Leccion, ModeloLecciones, NuevaLeccion};
+use relieve_nucleo::modelos::sesiones::ModeloSesiones;
+use relieve_nucleo::modelos::usuarios::{ModeloUsuarios, Usuario};
+use relieve_nucleo::servicios::ia::{EjercicioGenerado, GeneradorIa};
+use relieve_nucleo::servicios::voz::{Ajustes, ServicioVoz};
+use relieve_nucleo::{Error, Resultado};
 
 static CONTADOR: AtomicU32 = AtomicU32::new(0);
 
 pub fn nombre_unico(prefijo: &str) -> String {
-    format!("casimiro_test_{prefijo}_{}_{}", std::process::id(), CONTADOR.fetch_add(1, Ordering::Relaxed))
+    format!("relieve_test_{prefijo}_{}_{}", std::process::id(), CONTADOR.fetch_add(1, Ordering::Relaxed))
 }
 
 pub fn con_mariadb() -> bool {
-    std::env::var("CASIMIRO_PRUEBAS_MOTOR").is_ok_and(|m| m == "mariadb")
+    std::env::var("RELIEVE_PRUEBAS_MOTOR").is_ok_and(|m| m == "mariadb")
 }
 
 /// Base MariaDB que se borra al terminar la prueba, aunque falle.

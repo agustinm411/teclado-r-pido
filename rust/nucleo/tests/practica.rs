@@ -2,10 +2,10 @@
 
 mod comun;
 
-use casimiro_nucleo::controladores::practica::OpcionesPractica;
-use casimiro_nucleo::modelos::configuracion::{CambiosConfiguracion, Criterios};
-use casimiro_nucleo::modelos::lecciones::Leccion;
-use casimiro_nucleo::modelos::usuarios::Usuario;
+use relieve_nucleo::controladores::practica::OpcionesPractica;
+use relieve_nucleo::modelos::configuracion::{CambiosConfiguracion, Criterios};
+use relieve_nucleo::modelos::lecciones::Leccion;
+use relieve_nucleo::modelos::usuarios::Usuario;
 use comun::*;
 
 fn detallado() -> OpcionesPractica {
@@ -153,7 +153,7 @@ fn termina_aunque_no_se_pueda_guardar() {
 
 struct Clase {
     e: Entorno,
-    prof: casimiro_nucleo::controladores::profesor::ControladorProfesor,
+    prof: relieve_nucleo::controladores::profesor::ControladorProfesor,
     alumno: Usuario,
     leccion: Leccion,
 }
@@ -172,7 +172,7 @@ impl Clase {
         self.prof.cambiar_criterios(self.alumno.id, self.leccion.id, cambios).unwrap();
     }
 
-    fn practicar(&self, texto: &str) -> casimiro_nucleo::controladores::practica::EstadoPractica {
+    fn practicar(&self, texto: &str) -> relieve_nucleo::controladores::practica::EstadoPractica {
         let opciones = OpcionesPractica {
             config: Some(self.e.config_de(&self.alumno, &self.leccion)),
             bloquear_si_agota: true,

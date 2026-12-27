@@ -185,21 +185,6 @@ impl ModeloUsuarios {
         Ok(self.buscar_por_id(profesor)?.and_then(|p| p.licencia))
     }
 
-    /// Da la licencia a los profesores y autónomos que no tengan. Migra la
-    /// antigua licencia de la instalación. Devuelve cuántos la recibieron.
-    pub fn asignar_licencia_a_quien_no_tenga(&self, licencia: &str) -> Resultado<u64> {
-        let licencia = normalizar_licencia(licencia);
-        if licencia.is_empty() {
-            return Ok(0);
-        }
-        let cambio = self.bd.conexion.ejecutar(
-            "UPDATE usuarios SET licencia = ? WHERE tipo IN ('profesor', 'autonomo') \
-             AND (licencia IS NULL OR licencia = '')",
-            valores![licencia],
-        )?;
-        Ok(cambio.filas)
-    }
-
     pub fn eliminar(&self, id: i64) -> Resultado<()> {
         self.bd.conexion.ejecutar("DELETE FROM usuarios WHERE id = ?", valores![id])?;
         Ok(())

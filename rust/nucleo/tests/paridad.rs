@@ -1,12 +1,12 @@
 //! Las mismas entradas dan los mismos resultados que daba la versión en Python,
 //! guardados en `vectores.json`.
 
-use casimiro_nucleo::controladores::practica::{TipoEjercicio, detectar_tipo, segmentar};
-use casimiro_nucleo::modelos::lecciones::Leccion;
-use casimiro_nucleo::servicios::lectura::{
+use relieve_nucleo::controladores::practica::{TipoEjercicio, detectar_tipo, segmentar};
+use relieve_nucleo::modelos::lecciones::Leccion;
+use relieve_nucleo::servicios::lectura::{
     deletrear, describir_detallado, nombre_caracter, nombre_caracter_detallado,
 };
-use casimiro_nucleo::servicios::seguridad;
+use relieve_nucleo::servicios::seguridad;
 use serde_json::{Value, json};
 
 fn vectores() -> Value {

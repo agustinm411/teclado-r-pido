@@ -8,11 +8,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::Resultado;
-use casimiro_nucleo::controladores::alumno::ControladorAlumno;
-use casimiro_nucleo::modelos::lecciones::Leccion;
-use casimiro_nucleo::modelos::sesiones::Sesion;
-use casimiro_nucleo::servicios::voz::ServicioVoz;
+use relieve_nucleo::Resultado;
+use relieve_nucleo::controladores::alumno::ControladorAlumno;
+use relieve_nucleo::modelos::lecciones::Leccion;
+use relieve_nucleo::modelos::sesiones::Sesion;
+use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

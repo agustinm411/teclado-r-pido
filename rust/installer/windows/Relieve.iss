@@ -12,10 +12,9 @@
 #define Version "2.0.0"
 
 [Setup]
-; AppId fijo con el valor del nombre anterior ("Casimiro Keyboard"): Inno Setup
-; lo usaba por defecto como identificador, y cambiarlo haría que una versión
-; nueva no reconociera ni actualizara la instalación existente.
-AppId=Casimiro Keyboard
+; No cambiar: con otro identificador, una versión nueva no reconocería ni
+; actualizaría la instalación existente.
+AppId=Relieve
 AppName={#NombreApp}
 AppVersion={#Version}
 AppPublisher=agustinm411
@@ -31,30 +30,12 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Cierra la aplicación si está abierta, para poder sustituirla.
 CloseApplications=yes
 DisableProgramGroupPage=yes
-; El grupo del menú Inicio toma el nombre nuevo al actualizar.
-UsePreviousGroup=no
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Files]
 Source: "dist\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-
-[InstallDelete]
-; Restos de cuando la aplicación se llamaba "Casimiro Keyboard" y "Casimiro":
-; los ejecutables viejos y sus accesos directos.
-Type: files; Name: "{app}\CasimiroKeyboard.exe"
-Type: files; Name: "{app}\Casimiro.exe"
-Type: files; Name: "{autoprograms}\Casimiro Keyboard\Casimiro Keyboard.lnk"
-Type: files; Name: "{autoprograms}\Casimiro Keyboard\Casimiro.lnk"
-Type: dirifempty; Name: "{autoprograms}\Casimiro Keyboard"
-Type: files; Name: "{autoprograms}\Casimiro\Casimiro Keyboard.lnk"
-Type: files; Name: "{autoprograms}\Casimiro\Casimiro.lnk"
-Type: dirifempty; Name: "{autoprograms}\Casimiro"
-Type: files; Name: "{autodesktop}\Casimiro Keyboard.lnk"
-Type: files; Name: "{autodesktop}\Casimiro.lnk"
-; Biblioteca de la versión en Python.
-Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
 Name: "{group}\{#NombreApp}"; Filename: "{app}\{#NombreCorto}.exe"
@@ -95,14 +76,14 @@ begin
   PaginaBD.Add('Base de datos:', False);
   PaginaBD.Values[0] := '127.0.0.1';
   PaginaBD.Values[1] := '3306';
-  PaginaBD.Values[2] := 'casimiro';
-  PaginaBD.Values[3] := 'casimiro';
-  PaginaBD.Values[4] := 'casimiro';
+  PaginaBD.Values[2] := 'relieve';
+  PaginaBD.Values[3] := 'relieve';
+  PaginaBD.Values[4] := 'relieve';
 
   PaginaLicencia := CreateInputQueryPage(PaginaBD.ID,
     'Licencia de Relieve',
     'Activa los ejercicios con inteligencia artificial',
-    'Escriba la licencia que recibió al adquirir Relieve (empieza por CAS-). ' +
+    'Escriba la licencia que recibió al adquirir Relieve (empieza por REL-). ' +
     'La recibirá el primer profesor (o usuario autónomo) que inicie sesión ' +
     'sin licencia propia. Puede dejarla en blanco: cada profesor puede ' +
     'introducir la suya desde el menú Opciones, Licencia de Relieve.');
@@ -169,7 +150,7 @@ begin
       if LicenciaNormalizada <> '' then
         Config.Add('licencia = ' + LicenciaNormalizada)
       else
-        Config.Add('; licencia = CAS-... (o introdúzcala desde el menú Opciones)');
+        Config.Add('; licencia = REL-... (o introdúzcala desde el menú Opciones)');
       { En UTF-8: SaveToFile escribe ANSI y la aplicación lee UTF-8, así que
         una contraseña con eñe o tildes se leía mal. }
       if not SaveStringsToUTF8File(ExpandConstant('{app}\config.ini'),

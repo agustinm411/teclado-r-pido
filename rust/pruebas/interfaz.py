@@ -28,9 +28,9 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi  # noqa: E402
 
 BINARIOS = Path(os.environ.get("CARGO_TARGET_DIR", Path(__file__).resolve().parents[1] / "target")) / "debug"
-CASA = Path(tempfile.mkdtemp(prefix="casimiro-prueba-"))
+CASA = Path(tempfile.mkdtemp(prefix="relieve-prueba-"))
 VOZ = CASA / "voz.log"
-BASE = CASA / ".casimiro" / "datos.db"
+BASE = CASA / ".relieve" / "datos.db"
 ESTADO = Atspi.StateType
 fallos = 0
 
@@ -178,21 +178,21 @@ def preparar():
     imitacion.chmod(0o755)
     api = HTTPServer(("127.0.0.1", 0), AnthropicDeImitacion)
     threading.Thread(target=api.serve_forever, daemon=True).start()
-    entorno = {k: v for k, v in os.environ.items() if not k.startswith(("CASIMIRO_", "TECLA_"))} | {
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("RELIEVE_")} | {
         "HOME": str(CASA),
         "PATH": f"{imitacion.parent}:{os.environ['PATH']}",
         "GTK_MODULES": "gail:atk-bridge",
         "LANG": "C.UTF-8",
         "ANTHROPIC_API_KEY": "prueba",
         "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{api.server_port}",
-        "CASIMIRO_LICENCIAS_BD": str(CASA / "licencias.db"),
-        "CASIMIRO_IA_URL": "http://127.0.0.1:8197",
+        "RELIEVE_LICENCIAS_BD": str(CASA / "licencias.db"),
+        "RELIEVE_IA_URL": "http://127.0.0.1:8197",
     }
     orden = [BINARIOS / "admin", "crear", "--cliente", "Escuela Ñandú", "--cuota", "50", "--equipos", "2", "--plan", "3m"]
     alta = subprocess.run(orden, env=entorno, capture_output=True, text=True, check=True).stdout
-    servidor = subprocess.Popen([BINARIOS / "casimiro-ia", "--host", "127.0.0.1", "--port", "8197"], env=entorno,
+    servidor = subprocess.Popen([BINARIOS / "relieve-ia", "--host", "127.0.0.1", "--port", "8197"], env=entorno,
                                 stdout=subprocess.DEVNULL)
-    return servidor, entorno, re.search(r"CAS-\S+", alta)[0]
+    return servidor, entorno, re.search(r"REL-\S+", alta)[0]
 
 
 def abrir(entorno):
@@ -363,7 +363,7 @@ def autonomo(licencia):
     esperar(lambda: tiene_foco("Elige la voz"))
     tecla("Down", "Return")
     comprobar("se cambia de voz", dice("Esta es la nueva voz: Spanish (Latin America)"))
-    preferencias = (CASA / ".casimiro" / "preferencias.ini").read_text()
+    preferencias = (CASA / ".relieve" / "preferencias.ini").read_text()
     comprobar("la voz queda guardada", "voz_id = roa/es-419" in preferencias and "voz_velocidad = 171" in preferencias)
     pulsar("Cerrar sesión")
     esperar(lambda: tiene_foco("Nombre de usuario"))
