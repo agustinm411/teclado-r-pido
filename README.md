@@ -1,7 +1,7 @@
 # Relieve
 
-Aplicación de escritorio para aprender mecanografía en español neutro con el
-profe Casimiro. Totalmente accesible para personas ciegas o con baja visión y
+Aplicación de escritorio para aprender mecanografía en español neutro.
+Totalmente accesible para personas ciegas o con baja visión y
 creada por un desarrollador ciego. El nombre recuerda las marcas en relieve de la
 F y la J, que indican dónde poner los dedos sin mirar. Los ejercicios los
 personaliza el profesor para cada alumno.

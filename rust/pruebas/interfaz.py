@@ -205,7 +205,7 @@ def abrir(entorno):
 
 
 def autonomo(licencia):
-    comprobar("la bienvenida se dicta", dice("Soy el profe Casimiro"))
+    comprobar("la bienvenida se dicta", dice("Te damos la bienvenida a Relieve"))
     escribir("Ana")
     tecla("Tab")
     comprobar("Tab pasa a la contraseña", tiene_foco("Contraseña"))
