@@ -15,7 +15,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
-use std::thread;
+use std::thread::{self, JoinHandle};
 
 use parking_lot::Mutex;
 
@@ -72,6 +72,7 @@ struct Compartido {
 pub struct ServicioVoz {
     compartido: Arc<Compartido>,
     cola: Mutex<Option<Sender<(u64, String)>>>,
+    hilo: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl ServicioVoz {
@@ -94,8 +95,9 @@ impl ServicioVoz {
                     }
                 }
             });
-            if hilo.is_ok() {
+            if let Ok(hilo) = hilo {
                 *servicio.cola.lock() = Some(envio);
+                *servicio.hilo.lock() = Some(hilo);
             }
         }
         servicio
@@ -110,6 +112,7 @@ impl ServicioVoz {
                 generacion: AtomicU64::new(0),
             }),
             cola: Mutex::new(None),
+            hilo: Mutex::new(None),
         }
     }
 
@@ -150,6 +153,17 @@ impl ServicioVoz {
         self.compartido.generacion.fetch_add(1, Ordering::SeqCst);
     }
 
+    /// Calla la voz y espera a que el hilo termine, para que nada siga sonando
+    /// tras cerrar la aplicación. Después ya no habla.
+    pub fn detener(&self) {
+        self.silenciar();
+        // Al soltarse la cola, el hilo sale de su bucle.
+        *self.cola.lock() = None;
+        if let Some(hilo) = self.hilo.lock().take() {
+            let _ = hilo.join();
+        }
+    }
+
     /// Dicta un texto carácter por carácter.
     pub fn dictar(&self, texto: &str) {
         if !texto.is_empty() {
@@ -178,8 +192,7 @@ impl ServicioVoz {
 
 impl Drop for ServicioVoz {
     fn drop(&mut self) {
-        // Corta la locución en curso; al soltarse la cola, el hilo termina.
-        self.silenciar();
+        self.detener();
     }
 }
 
