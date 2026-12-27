@@ -16,9 +16,24 @@ mod ventana;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use casimiro_nucleo::modelos::base_datos::{BaseDatos, Opciones};
+
 static FALLO: AtomicBool = AtomicBool::new(false);
 
 fn main() -> ExitCode {
+    // Para los instaladores: prueba la conexión sin abrir ventanas.
+    if std::env::args().any(|a| a == "--comprobar-bd") {
+        return match BaseDatos::abrir(Opciones::default()) {
+            Ok(_) => {
+                println!("Conexión correcta.");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let resultado = wxdragon::main(|_| {
         if ventana::Ventana::abrir().is_none() {
             FALLO.store(true, Ordering::Relaxed);

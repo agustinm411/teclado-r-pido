@@ -30,17 +30,11 @@ fn es_de_navegacion(codigo: i32) -> bool {
     )
 }
 
-pub struct VistaPractica {
-    pub panel: Panel,
-    controlador: RefCell<ControladorPractica>,
-    al_terminar: Box<dyn Fn()>,
-    tamano: Cell<i32>,
-    /// Fondo y texto de cada control antes del alto contraste, si está activo.
-    colores_previos: RefCell<Option<Vec<(Colour, Colour)>>>,
-    /// Desde que la lección termina (o se sale) hasta que se reemplaza el panel:
-    /// evita que cada tecla de la espera vuelva a avisar del final.
-    terminando: Cell<bool>,
-    temporizador: Timer<Panel>,
+/// Controles de la pantalla, dentro de su propio panel. Se rehacen al cambiar el
+/// alto contraste: es la única forma de recuperar los colores del sistema.
+#[derive(Clone, Copy)]
+struct Controles {
+    panel: Panel,
     titulo: StaticText,
     instruccion: StaticText,
     objetivo: TextCtrl,
@@ -50,22 +44,22 @@ pub struct VistaPractica {
     botones: [Button; 4],
 }
 
-impl VistaPractica {
-    pub fn nueva(parent: &Frame, controlador: ControladorPractica, al_terminar: impl Fn() + 'static) -> Rc<Self> {
+impl Controles {
+    fn nuevos(parent: &Panel, leccion: &str) -> Self {
         let panel = Panel::builder(parent).build();
         let sizer = vertical();
-        let rotulo = |contenido: &str| StaticText::builder(&panel).with_label(contenido).build();
-
-        let titulo = rotulo(&controlador.estado().leccion.nombre);
-        sizer.add(&titulo, 0, BORDE, 10);
+        let rotulo = |contenido: &str| {
+            let t = StaticText::builder(&panel).with_label(contenido).build();
+            sizer.add(&t, 0, BORDE, 10);
+            t
+        };
+        let titulo = rotulo(leccion);
         let instruccion = rotulo(
             "Escucha atentamente. La voz te dictará lo que debes escribir y esperará a que lo teclees en el campo \
              de escritura antes de dictar lo siguiente. Pulsa F1 para repetir lo pendiente, F2 para escuchar el \
              siguiente carácter, F3 para escuchar la palabra que estás escribiendo, Control para detener la voz, \
              Escape para salir.",
         );
-        sizer.add(&instruccion, 0, BORDE, 10);
-
         let objetivo = TextCtrl::builder(&panel)
             .with_style(
                 TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::Rich2 | TextCtrlStyle::NoVScroll,
@@ -85,9 +79,7 @@ impl VistaPractica {
         sizer.add(&entrada, 0, BORDE | SizerFlag::Expand, 10);
 
         let siguiente = rotulo("Siguiente carácter: —");
-        sizer.add(&siguiente, 0, BORDE, 10);
         let metricas = rotulo("PPM: 0   Precisión: 100%");
-        sizer.add(&metricas, 0, BORDE, 10);
 
         let fila = horizontal();
         let botones = [
@@ -104,32 +96,65 @@ impl VistaPractica {
         });
         sizer.add_sizer(&fila, 0, BORDE, 5);
         panel.set_sizer(sizer, true);
+        Controles { panel, titulo, instruccion, objetivo, entrada, siguiente, metricas, botones }
+    }
 
+    /// Amarillo sobre negro.
+    fn aplicar_contraste(&self) {
+        let textos: [&dyn WxWidget; 7] = [
+            &self.panel,
+            &self.titulo,
+            &self.instruccion,
+            &self.objetivo,
+            &self.entrada,
+            &self.siguiente,
+            &self.metricas,
+        ];
+        for control in textos.into_iter().chain(self.botones.iter().map(|b| b as &dyn WxWidget)) {
+            control.set_background_color(Colour::rgb(0, 0, 0));
+            control.set_foreground_color(Colour::rgb(255, 255, 0));
+        }
+    }
+
+    fn aplicar_fuente(&self, tamano: i32) {
+        fuente(&self.titulo, tamano + 4);
+        fuente(&self.instruccion, tamano - 2);
+        fuente(&self.objetivo, tamano);
+        fuente(&self.entrada, tamano);
+        fuente(&self.siguiente, tamano + 2);
+        fuente(&self.metricas, tamano - 2);
+        self.panel.layout();
+    }
+}
+
+pub struct VistaPractica {
+    pub panel: Panel,
+    controles: Cell<Controles>,
+    controlador: RefCell<ControladorPractica>,
+    al_terminar: Box<dyn Fn()>,
+    tamano: Cell<i32>,
+    alto_contraste: Cell<bool>,
+    /// Desde que la lección termina (o se sale) hasta que se reemplaza el panel:
+    /// evita que cada tecla de la espera vuelva a avisar del final.
+    terminando: Cell<bool>,
+    temporizador: Timer<Panel>,
+}
+
+impl VistaPractica {
+    pub fn nueva(parent: &Frame, controlador: ControladorPractica, al_terminar: impl Fn() + 'static) -> Rc<Self> {
+        let panel = Panel::builder(parent).build();
+        let controles = Controles::nuevos(&panel, &controlador.estado().leccion.nombre);
         let vista = Rc::new(VistaPractica {
             panel,
+            controles: Cell::new(controles),
             controlador: RefCell::new(controlador),
             al_terminar: Box::new(al_terminar),
             tamano: Cell::new(TAMANO_FUENTE_DEFECTO),
-            colores_previos: RefCell::default(),
+            alto_contraste: Cell::new(false),
             terminando: Cell::new(false),
             temporizador: Timer::new(&panel),
-            titulo,
-            instruccion,
-            objetivo,
-            entrada,
-            siguiente,
-            metricas,
-            botones,
         });
-        vista.aplicar_fuente();
-        vista.instruccion.wrap(700);
-        vista.refrescar();
-
-        let [aumentar, disminuir, contraste, salir] = vista.botones;
-        aumentar.on_click(al(&vista, |v| v.cambiar_fuente(2)));
-        disminuir.on_click(al(&vista, |v| v.cambiar_fuente(-2)));
-        contraste.on_click(al(&vista, |v| v.alternar_contraste()));
-        salir.on_click(al(&vista, |v| v.salir()));
+        vista.montar();
         vista.temporizador.on_tick(al(&vista, |v| (v.al_terminar)()));
 
         // `char_hook` atiende las teclas de control: sube desde el control con
@@ -143,7 +168,30 @@ impl VistaPractica {
                 }
             }
         });
-        let v = vista.clone();
+        vista
+    }
+
+    /// Conecta los controles actuales y los pone en pantalla.
+    fn montar(self: &Rc<Self>) {
+        let controles = self.controles.get();
+        if self.alto_contraste.get() {
+            controles.aplicar_contraste();
+        }
+        controles.aplicar_fuente(self.tamano.get());
+        controles.instruccion.wrap(700);
+        let sizer = vertical();
+        sizer.add(&controles.panel, 1, SizerFlag::Expand, 0);
+        self.panel.set_sizer(sizer, true);
+        self.panel.layout();
+        self.refrescar();
+
+        let [aumentar, disminuir, contraste, salir] = controles.botones;
+        aumentar.on_click(al(self, |v| v.cambiar_fuente(2)));
+        disminuir.on_click(al(self, |v| v.cambiar_fuente(-2)));
+        contraste.on_click(al(self, Self::alternar_contraste));
+        salir.on_click(al(self, |v| v.salir()));
+        let entrada = controles.entrada;
+        let v = self.clone();
         entrada.on_char(move |evento| {
             if let WindowEventData::Keyboard(tecla) = &evento {
                 // Ctrl o Alt solos señalan un atajo; juntos son AltGr, necesario
@@ -162,16 +210,15 @@ impl VistaPractica {
                 diferir(move || entrada.change_value(""));
             }
         });
-        vista
     }
 
     /// El foco va al campo de escritura, para teclear sin hacer clic antes.
     pub fn enfocar(&self) {
-        self.entrada.set_focus();
+        self.controles.get().entrada.set_focus();
     }
 
     /// Devuelve si la tecla era de control y ya se atendió.
-    fn tecla_de_control(&self, codigo: i32, ctrl: bool) -> bool {
+    fn tecla_de_control(self: &Rc<Self>, codigo: i32, ctrl: bool) -> bool {
         const MAS: i32 = '+' as i32;
         const IGUAL: i32 = '=' as i32;
         const MENOS: i32 = '-' as i32;
@@ -189,8 +236,8 @@ impl VistaPractica {
             _ => {
                 // Tecla de escritura con el foco en otro control: se devuelve al
                 // campo para que las siguientes no se pierdan.
-                if !self.terminando.get() && !ctrl && !es_de_navegacion(codigo) && !self.entrada.has_focus() {
-                    self.entrada.set_focus();
+                if !self.terminando.get() && !ctrl && !es_de_navegacion(codigo) && !self.controles.get().entrada.has_focus() {
+                    self.controles.get().entrada.set_focus();
                 }
                 return false;
             }
@@ -223,29 +270,30 @@ impl VistaPractica {
     }
 
     fn refrescar(&self) {
+        let controles = self.controles.get();
         let controlador = self.controlador.borrow();
         let estado = controlador.estado();
         // Texto objetivo: ya escrito, carácter actual y pendiente.
         let posicion = estado.posicion as i64;
-        self.objetivo.set_value(&estado.leccion.contenido);
+        controles.objetivo.set_value(&estado.leccion.contenido);
         let mut escrito = TextAttr::new();
         escrito.set_text_colour(Colour::rgb(80, 160, 80));
-        self.objetivo.set_style(0, posicion, &escrito);
+        controles.objetivo.set_style(0, posicion, &escrito);
         if estado.posicion < estado.total() {
             let mut actual = TextAttr::new();
             actual.set_text_colour(Colour::rgb(255, 255, 255));
             actual.set_background_colour(Colour::rgb(0, 90, 180));
-            self.objetivo.set_style(posicion, posicion + 1, &actual);
+            controles.objetivo.set_style(posicion, posicion + 1, &actual);
         }
         // Sin esto, en un texto largo la parte actual quedaría fuera de la vista.
-        self.objetivo.set_insertion_point(posicion);
+        controles.objetivo.set_insertion_point(posicion);
 
-        self.siguiente.set_label(&match controlador.caracter_esperado() {
+        controles.siguiente.set_label(&match controlador.caracter_esperado() {
             None => "Lección terminada.".into(),
             Some(c @ (' ' | '\n' | '\t')) => format!("Siguiente carácter: '{}'", c.escape_default()),
             Some(c) => format!("Siguiente carácter: {c}"),
         });
-        self.metricas.set_label(&format!(
+        controles.metricas.set_label(&format!(
             "PPM: {:.0}   Precisión: {:.0}%   Aciertos: {}   Errores: {}",
             estado.ppm(),
             estado.precision_pct(),
@@ -254,48 +302,25 @@ impl VistaPractica {
         ));
     }
 
-    fn aplicar_fuente(&self) {
-        let t = self.tamano.get();
-        fuente(&self.titulo, t + 4);
-        fuente(&self.instruccion, t - 2);
-        fuente(&self.objetivo, t);
-        fuente(&self.entrada, t);
-        fuente(&self.siguiente, t + 2);
-        fuente(&self.metricas, t - 2);
-        self.panel.layout();
-    }
-
     fn cambiar_fuente(&self, cambio: i32) {
         let nuevo = (self.tamano.get() + cambio).clamp(TAMANO_FUENTE_MIN, TAMANO_FUENTE_MAX);
         if self.tamano.replace(nuevo) != nuevo {
-            self.aplicar_fuente();
+            self.controles.get().aplicar_fuente(nuevo);
             self.refrescar();
         }
     }
 
-    /// Amarillo sobre negro, o los colores que tenía cada control.
-    fn alternar_contraste(&self) {
-        let v = self;
-        let textos: [&dyn WxWidget; 7] =
-            [&v.panel, &v.titulo, &v.instruccion, &v.objetivo, &v.entrada, &v.siguiente, &v.metricas];
-        let controles: Vec<&dyn WxWidget> =
-            textos.into_iter().chain(v.botones.iter().map(|b| b as &dyn WxWidget)).collect();
-        let previos = self.colores_previos.take();
-        for (i, control) in controles.iter().enumerate() {
-            let (fondo, tinta) = previos
-                .as_ref()
-                .map_or((Colour::rgb(0, 0, 0), Colour::rgb(255, 255, 0)), |colores| colores[i]);
-            if previos.is_none() {
-                self.colores_previos
-                    .borrow_mut()
-                    .get_or_insert_default()
-                    .push((control.get_background_color(), control.get_foreground_color()));
-            }
-            control.set_background_color(fondo);
-            control.set_foreground_color(tinta);
-            control.refresh(true, None);
-        }
-        self.refrescar();
+    /// Cambia entre amarillo sobre negro y los colores del sistema.
+    fn alternar_contraste(self: &Rc<Self>) {
+        self.alto_contraste.set(!self.alto_contraste.get());
+        let nuevos = Controles::nuevos(&self.panel, &self.controlador.borrow().estado().leccion.nombre);
+        let anteriores = self.controles.replace(nuevos);
+        let con_boton = anteriores.botones[2].has_focus();
+        anteriores.panel.hide();
+        self.montar();
+        if con_boton { nuevos.botones[2].set_focus() } else { nuevos.entrada.set_focus() }
+        // Puede venir de un evento del propio botón: se destruye al terminar.
+        diferir(move || anteriores.panel.destroy());
     }
 
     fn salir(&self) {

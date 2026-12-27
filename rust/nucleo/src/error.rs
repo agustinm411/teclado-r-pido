@@ -58,6 +58,12 @@ impl From<rusqlite::Error> for Error {
 
 impl From<mysql::Error> for Error {
     fn from(e: mysql::Error) -> Self {
-        Error::BaseDatos(e.to_string())
+        // El texto completo («DriverError { … }») es para depurar; este se dicta.
+        Error::BaseDatos(match e {
+            mysql::Error::DriverError(e) => e.to_string(),
+            mysql::Error::MySqlError(e) => e.message,
+            mysql::Error::IoError(e) => e.to_string(),
+            otro => otro.to_string(),
+        })
     }
 }

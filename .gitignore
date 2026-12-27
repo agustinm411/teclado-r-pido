@@ -14,3 +14,5 @@ installer/windows/build/
 installer/windows/dist/
 installer/windows/salida/
 rust/target/
+rust/installer/windows/dist/
+rust/installer/windows/salida/
