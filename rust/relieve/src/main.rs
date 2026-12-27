@@ -1,4 +1,4 @@
-//! Casimiro: mecanografía accesible para personas ciegas.
+//! Relieve: mecanografía accesible para personas ciegas.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 

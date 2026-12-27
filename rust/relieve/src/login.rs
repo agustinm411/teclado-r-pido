@@ -30,7 +30,7 @@ impl VistaLogin {
     ) -> Rc<Self> {
         let panel = Panel::builder(parent).build();
         let sizer = vertical();
-        let titulo = texto(&panel, "Casimiro", 28);
+        let titulo = texto(&panel, "Relieve", 28);
         sizer.add(&titulo, 0, BORDE | SizerFlag::AlignCenterHorizontal, 15);
         let lema = texto(&panel, "Aprende a escribir con el profe Casimiro", 16);
         let lados = SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom;

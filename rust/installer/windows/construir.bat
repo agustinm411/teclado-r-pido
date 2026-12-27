@@ -1,12 +1,12 @@
 @echo off
-rem Construye el instalador de Casimiro para Windows.
+rem Construye el instalador de Relieve para Windows.
 rem
 rem Requisitos:
 rem   - Rust: https://rustup.rs
 rem   - Visual Studio Build Tools con "Desarrollo para el escritorio con C++" y CMake
 rem   - Inno Setup 6: https://jrsoftware.org/isinfo.php
 rem
-rem Resultado: rust\installer\windows\salida\Casimiro-<version>-instalador.exe
+rem Resultado: rust\installer\windows\salida\Relieve-<version>-instalador.exe
 
 cd /d "%~dp0"
 
@@ -14,10 +14,10 @@ echo === Paso 1: compilar la aplicacion ===
 rem crt-static: el ejecutable no depende de Visual C++ Redistributable.
 set "RUSTFLAGS=-C target-feature=+crt-static"
 pushd ..\..
-cargo build --release --locked -p casimiro || (popd & exit /b 1)
+cargo build --release --locked -p relieve || (popd & exit /b 1)
 popd
 if not exist dist mkdir dist
-copy /y ..\..\target\release\casimiro.exe dist\Casimiro.exe || exit /b 1
+copy /y ..\..\target\release\relieve.exe dist\Relieve.exe || exit /b 1
 copy /y ..\..\..\LICENSE dist\LICENSE.txt || exit /b 1
 
 echo === Paso 2: generar el instalador con Inno Setup ===
@@ -28,7 +28,7 @@ if not exist "%ISCC%" (
     echo   https://jrsoftware.org/isinfo.php
     exit /b 1
 )
-"%ISCC%" Casimiro.iss || exit /b 1
+"%ISCC%" Relieve.iss || exit /b 1
 
 echo.
 echo Instalador generado en rust\installer\windows\salida\

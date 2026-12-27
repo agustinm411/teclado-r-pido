@@ -21,7 +21,7 @@ use crate::interfaz::{
 };
 
 const EXTENSION: &str = ".json";
-const FILTRO: &str = "Ejercicios de Casimiro (*.json)|*.json";
+const FILTRO: &str = "Ejercicios de Relieve (*.json)|*.json";
 
 type Gestor = Arc<dyn GestionEjercicios>;
 
@@ -74,7 +74,7 @@ impl PaginaEjercicios {
         );
         let editar = crear("Modificar", "Modificar el ejercicio seleccionado");
         let eliminar = crear("Eliminar", "Eliminar el ejercicio seleccionado");
-        let importar = crear("Importar", "Añadir los ejercicios de un archivo exportado desde Casimiro");
+        let importar = crear("Importar", "Añadir los ejercicios de un archivo exportado desde Relieve");
         let exportar =
             crear("Exportar", "Guardar el ejercicio seleccionado o todos en un archivo para compartirlos");
         sizer.add_sizer(&botones, 0, BORDE, 5);

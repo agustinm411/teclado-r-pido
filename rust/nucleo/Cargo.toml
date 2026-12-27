@@ -1,6 +1,6 @@
 [package]
 name = "casimiro-nucleo"
-description = "Modelos, controladores y servicios de Casimiro, sin interfaz gráfica"
+description = "Modelos, controladores y servicios de Relieve, sin interfaz gráfica"
 version.workspace = true
 edition.workspace = true
 license-file.workspace = true

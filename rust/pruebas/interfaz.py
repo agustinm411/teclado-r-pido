@@ -72,7 +72,7 @@ def controles(objeto=None):
         escritorio = Atspi.get_desktop(0)
         apps = [escritorio.get_child_at_index(i) for i in range(escritorio.get_child_count())]
         for app in apps:
-            if app and "casimiro" in (app.get_name() or "").lower():
+            if app and "relieve" in (app.get_name() or "").lower():
                 yield from controles(app)
         return
     for i in range(objeto.get_child_count()):
@@ -196,7 +196,7 @@ def preparar():
 
 
 def abrir(entorno):
-    app = subprocess.Popen([BINARIOS / "casimiro"], env=entorno, stderr=subprocess.DEVNULL)
+    app = subprocess.Popen([BINARIOS / "relieve"], env=entorno, stderr=subprocess.DEVNULL)
     esperar(lambda: tiene_foco("Nombre de usuario"), 15)
     return app
 

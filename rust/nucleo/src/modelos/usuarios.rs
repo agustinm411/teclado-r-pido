@@ -46,7 +46,7 @@ pub struct Usuario {
     pub ia_habilitada: bool,
     pub motivacion_ia: bool,
     pub dictado_detallado: bool,
-    /// Licencia de Casimiro (IA). La tienen profesores y autónomos; los
+    /// Licencia de Relieve (IA). La tienen profesores y autónomos; los
     /// alumnos usan la de su profesor (ver [`ModeloUsuarios::licencia_de`]).
     pub licencia: Option<String>,
 }

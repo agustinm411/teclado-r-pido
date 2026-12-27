@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instalador de Casimiro para Linux.
+# Instalador de Relieve para Linux.
 #
 # Pregunta el tipo de uso y configura el motor de base de datos:
 #   - Personal:      SQLite (archivo local, sin servidor).
@@ -16,7 +16,7 @@
 #                       --programa ARCHIVO   ejecutable ya compilado
 #                       --sin-dependencias   no instalar paquetes del sistema
 #
-# Usa el ejecutable «casimiro» que acompañe al instalador o el ya compilado en
+# Usa el ejecutable «relieve» que acompañe al instalador o el ya compilado en
 # target/release; si no hay ninguno, lo compila con cargo.
 set -euo pipefail
 
@@ -55,7 +55,7 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 RAIZ="$(cd "$AQUI/../.." && pwd)"
 
 echo "=============================================="
-echo " Instalador de Casimiro"
+echo " Instalador de Relieve"
 echo "=============================================="
 
 # --- tipo de uso ------------------------------------------------------------
@@ -91,7 +91,7 @@ fi
 
 if [[ "$INTERACTIVO" == 1 && -z "$LICENCIA" ]]; then
     echo
-    echo "Licencia de Casimiro: la recibirá el primer profesor (o usuario autónomo)"
+    echo "Licencia de Relieve: la recibirá el primer profesor (o usuario autónomo)"
     echo "que inicie sesión sin licencia propia; activa las funciones de IA."
     echo "Puede dejarla en blanco e introducirla después desde el menú Opciones."
     read -rp "  Licencia (CAS-…): " LICENCIA
@@ -103,9 +103,9 @@ LICENCIA="$(echo "$LICENCIA" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
 
 if [[ -z "$PREFIJO" ]]; then
     if [[ "$(id -u)" == 0 ]]; then
-        PREFIJO="/opt/casimiro"
+        PREFIJO="/opt/relieve"
     else
-        PREFIJO="$HOME/.local/share/casimiro"
+        PREFIJO="$HOME/.local/share/relieve"
     fi
 fi
 if [[ "$(id -u)" == 0 ]]; then
@@ -122,13 +122,13 @@ echo "Instalando en: $PREFIJO (uso $USO)"
 # --- programa -----------------------------------------------------------------
 
 if [[ -z "$PROGRAMA" ]]; then
-    if [[ -f "$AQUI/casimiro" ]]; then
-        PROGRAMA="$AQUI/casimiro"
+    if [[ -f "$AQUI/relieve" ]]; then
+        PROGRAMA="$AQUI/relieve"
     else
-        PROGRAMA="$RAIZ/target/release/casimiro"
+        PROGRAMA="$RAIZ/target/release/relieve"
         if command -v cargo >/dev/null 2>&1; then
             echo "Compilando la aplicación (la primera vez tarda varios minutos)…"
-            if ! (cd "$RAIZ" && cargo build --release --locked -p casimiro); then
+            if ! (cd "$RAIZ" && cargo build --release --locked -p relieve); then
                 echo "ERROR: no se pudo compilar. En Debian/Ubuntu instale antes:" >&2
                 echo "  sudo apt install build-essential cmake pkg-config libclang-dev libgtk-3-dev" >&2
                 exit 1
@@ -137,14 +137,14 @@ if [[ -z "$PROGRAMA" ]]; then
     fi
 fi
 if [[ ! -f "$PROGRAMA" ]]; then
-    echo "ERROR: no se encontró el ejecutable de Casimiro ni cargo para compilarlo." >&2
+    echo "ERROR: no se encontró el ejecutable de Relieve ni cargo para compilarlo." >&2
     echo "Indique uno ya compilado con --programa ARCHIVO." >&2
     exit 1
 fi
 
 mkdir -p "$PREFIJO" "$CARPETA_BIN" "$CARPETA_APPS"
 # «install» sustituye el archivo aunque la aplicación esté abierta.
-install -m 755 "$PROGRAMA" "$PREFIJO/casimiro"
+install -m 755 "$PROGRAMA" "$PREFIJO/relieve"
 for documento in "$RAIZ/../LICENSE" "$AQUI/LICENSE"; do
     [[ -f "$documento" ]] && install -m 644 "$documento" "$PREFIJO/LICENSE"
 done
@@ -188,7 +188,7 @@ fi
 
 if [[ "$USO" == "institucional" ]]; then
     cat > "$PREFIJO/config.ini" <<FIN
-; Generado por el instalador de Casimiro (uso institucional).
+; Generado por el instalador de Relieve (uso institucional).
 [base_de_datos]
 motor = mariadb
 host = $HOST
@@ -206,7 +206,7 @@ FIN
     chmod 644 "$PREFIJO/config.ini"
 else
     cat > "$PREFIJO/config.ini" <<FIN
-; Generado por el instalador de Casimiro (uso personal).
+; Generado por el instalador de Relieve (uso personal).
 [base_de_datos]
 motor = sqlite
 FIN
@@ -216,7 +216,7 @@ fi
 
 {
     echo
-    echo "; Funciones de inteligencia artificial (servidor de IA de Casimiro)."
+    echo "; Funciones de inteligencia artificial (servidor de IA de Relieve)."
     echo "[ia]"
     if [[ -n "$URL_IA" ]]; then
         echo "url = $URL_IA"
@@ -234,7 +234,7 @@ fi
 
 if [[ "$USO" == "institucional" ]]; then
     echo "Comprobando la conexión con el servidor MariaDB…"
-    if ! CASIMIRO_BD_CONFIG="$PREFIJO/config.ini" "$PREFIJO/casimiro" --comprobar-bd; then
+    if ! CASIMIRO_BD_CONFIG="$PREFIJO/config.ini" "$PREFIJO/relieve" --comprobar-bd; then
         echo
         echo "AVISO: no se pudo conectar con el servidor. La instalación queda"
         echo "hecha; revise los datos en $PREFIJO/config.ini cuando el"
@@ -244,21 +244,24 @@ fi
 
 # --- lanzador y entrada de menú ------------------------------------------------
 
-ln -sfn "$PREFIJO/casimiro" "$CARPETA_BIN/casimiro"
+ln -sfn "$PREFIJO/relieve" "$CARPETA_BIN/relieve"
 
-cat > "$CARPETA_APPS/casimiro.desktop" <<FIN
+cat > "$CARPETA_APPS/relieve.desktop" <<FIN
 [Desktop Entry]
 Type=Application
-Name=Casimiro
-Comment=Mecanografía accesible en español (Casimiro)
-Exec="$CARPETA_BIN/casimiro"
+Name=Relieve
+Comment=Mecanografía accesible en español
+Exec="$CARPETA_BIN/relieve"
 Terminal=false
 Categories=Education;Accessibility;
 FIN
 
 echo
 echo "Instalación terminada."
-echo "  Programa:      $CARPETA_BIN/casimiro"
+if [[ -e "$CARPETA_BIN/casimiro" || -L "$CARPETA_BIN/casimiro" ]]; then
+    echo "  Casimiro, la versión anterior, sigue instalada y comparte los mismos datos."
+fi
+echo "  Programa:      $CARPETA_BIN/relieve"
 echo "  Configuración: $PREFIJO/config.ini"
 if [[ "$USO" == "personal" ]]; then
     echo "  Datos:         ~/.casimiro/datos.db (SQLite)"
@@ -268,5 +271,5 @@ fi
 if [[ -n "$LICENCIA" ]]; then
     echo "  Licencia IA:   configurada en config.ini"
 else
-    echo "  Licencia IA:   sin configurar (menú Opciones > Licencia de Casimiro)"
+    echo "  Licencia IA:   sin configurar (menú Opciones > Licencia de Relieve)"
 fi

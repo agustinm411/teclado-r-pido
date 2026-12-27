@@ -6,7 +6,7 @@ use embed_manifest::{embed_manifest, new_manifest};
 
 fn main() {
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
-        let manifiesto = new_manifest("Casimiro")
+        let manifiesto = new_manifest("Relieve")
             .dpi_awareness(DpiAwareness::PerMonitorV2)
             .long_path_aware(Setting::Enabled);
         embed_manifest(manifiesto).expect("no se pudo incrustar el manifiesto de Windows");
