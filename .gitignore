@@ -13,3 +13,4 @@ config.ini
 installer/windows/build/
 installer/windows/dist/
 installer/windows/salida/
+rust/target/

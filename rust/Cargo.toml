@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["nucleo", "casimiro"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+license-file = "../LICENSE"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[profile.dev]
+debug = 1
+
+# El hash de contraseñas (600 000 iteraciones) es lentísimo sin optimizar.
+[profile.dev.package."*"]
+opt-level = 2
+
+# PBKDF2 es genérico: se compila dentro del núcleo.
+[profile.dev.package.casimiro-nucleo]
+opt-level = 2

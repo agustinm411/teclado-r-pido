@@ -1,0 +1,10 @@
+[package]
+name = "casimiro"
+description = "Mecanografía accesible para personas ciegas"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+casimiro-nucleo = { path = "../nucleo" }
+wxdragon = "0.9.25"
