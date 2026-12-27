@@ -2,8 +2,8 @@
 
 Aplicación de escritorio en Python 3.12 con wxPython para enseñar mecanografía
 en español neutro. Totalmente accesible para personas ciegas o con baja visión
-— de ahí el guiño del nombre: Casimiro, «casi miro». Los ejercicios los
-personaliza el profesor para cada alumno.
+y creada por un desarrollador ciego; de ahí el guiño del nombre: Casimiro,
+«casi miro». Los ejercicios los personaliza el profesor para cada alumno.
 
 ## Arquitectura
 
