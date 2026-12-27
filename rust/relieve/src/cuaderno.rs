@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::servicios::voz::ServicioVoz;
+use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

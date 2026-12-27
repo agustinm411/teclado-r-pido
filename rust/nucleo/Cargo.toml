@@ -1,5 +1,5 @@
 [package]
-name = "casimiro-nucleo"
+name = "relieve-nucleo"
 description = "Modelos, controladores y servicios de Relieve, sin interfaz gráfica"
 version.workspace = true
 edition.workspace = true

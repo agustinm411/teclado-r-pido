@@ -16,7 +16,7 @@ mod ventana;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use casimiro_nucleo::modelos::base_datos::{BaseDatos, Opciones};
+use relieve_nucleo::modelos::base_datos::{BaseDatos, Opciones};
 
 static FALLO: AtomicBool = AtomicBool::new(false);
 

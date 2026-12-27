@@ -8,8 +8,8 @@
 # Uso interactivo:      ./instalar.sh
 # Uso desatendido:      ./instalar.sh --uso personal
 #                       ./instalar.sh --uso institucional --host 10.0.0.5 \
-#                           --usuario casimiro --contrasena clave --nombre casimiro
-# Licencia de IA:       --licencia CAS-...   licencia por defecto: la recibe el primer profesor
+#                           --usuario relieve --contrasena clave --nombre relieve
+# Licencia de IA:       --licencia REL-...   licencia por defecto: la recibe el primer profesor
 #                                            o autónomo que entre sin licencia (opcional)
 #                       --url-ia URL         servidor de IA (solo si se indica otro)
 # Otros:                --prefijo DIR        carpeta de instalación
@@ -24,9 +24,9 @@ USO=""
 PREFIJO=""
 HOST="127.0.0.1"
 PUERTO="3306"
-USUARIO="casimiro"
-CONTRASENA="casimiro"
-NOMBRE="casimiro"
+USUARIO="relieve"
+CONTRASENA="relieve"
+NOMBRE="relieve"
 LICENCIA=""
 URL_IA=""
 PROGRAMA=""
@@ -94,7 +94,7 @@ if [[ "$INTERACTIVO" == 1 && -z "$LICENCIA" ]]; then
     echo "Licencia de Relieve: la recibirá el primer profesor (o usuario autónomo)"
     echo "que inicie sesión sin licencia propia; activa las funciones de IA."
     echo "Puede dejarla en blanco e introducirla después desde el menú Opciones."
-    read -rp "  Licencia (CAS-…): " LICENCIA
+    read -rp "  Licencia (REL-…): " LICENCIA
 fi
 # Sin espacios y en mayúsculas, como la normaliza la aplicación.
 LICENCIA="$(echo "$LICENCIA" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
@@ -148,10 +148,6 @@ install -m 755 "$PROGRAMA" "$PREFIJO/relieve"
 for documento in "$RAIZ/../LICENSE" "$AQUI/LICENSE"; do
     [[ -f "$documento" ]] && install -m 644 "$documento" "$PREFIJO/LICENSE"
 done
-# Restos de la versión en Python instalada en la misma carpeta.
-if [[ -f "$PREFIJO/main.py" && -f "$PREFIJO/src/views/main_frame.py" ]]; then
-    rm -rf "$PREFIJO/src" "$PREFIJO/venv" "$PREFIJO/main.py" "$PREFIJO/requirements.txt" "$PREFIJO/README.md"
-fi
 
 # --- síntesis de voz ----------------------------------------------------------
 # En Linux la voz sale por espeak-ng (o espeak). Sin él la aplicación arranca
@@ -226,7 +222,7 @@ fi
     if [[ -n "$LICENCIA" ]]; then
         echo "licencia = $LICENCIA"
     else
-        echo "; licencia = CAS-… (o introdúzcala desde el menú Opciones)"
+        echo "; licencia = REL-… (o introdúzcala desde el menú Opciones)"
     fi
 } >> "$PREFIJO/config.ini"
 
@@ -234,7 +230,7 @@ fi
 
 if [[ "$USO" == "institucional" ]]; then
     echo "Comprobando la conexión con el servidor MariaDB…"
-    if ! CASIMIRO_BD_CONFIG="$PREFIJO/config.ini" "$PREFIJO/relieve" --comprobar-bd; then
+    if ! RELIEVE_BD_CONFIG="$PREFIJO/config.ini" "$PREFIJO/relieve" --comprobar-bd; then
         echo
         echo "AVISO: no se pudo conectar con el servidor. La instalación queda"
         echo "hecha; revise los datos en $PREFIJO/config.ini cuando el"
@@ -258,13 +254,10 @@ FIN
 
 echo
 echo "Instalación terminada."
-if [[ -e "$CARPETA_BIN/casimiro" || -L "$CARPETA_BIN/casimiro" ]]; then
-    echo "  Casimiro, la versión anterior, sigue instalada y comparte los mismos datos."
-fi
 echo "  Programa:      $CARPETA_BIN/relieve"
 echo "  Configuración: $PREFIJO/config.ini"
 if [[ "$USO" == "personal" ]]; then
-    echo "  Datos:         ~/.casimiro/datos.db (SQLite)"
+    echo "  Datos:         ~/.relieve/datos.db (SQLite)"
 else
     echo "  Datos:         servidor MariaDB $HOST:$PUERTO, base $NOMBRE"
 fi

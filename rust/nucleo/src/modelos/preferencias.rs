@@ -3,7 +3,7 @@
 //! * [`ModeloPreferencias`]: tabla `preferencias` de la base de datos. En uso
 //!   institucional la comparten todos los equipos del aula, así que solo vale
 //!   para lo que de verdad es común.
-//! * [`PreferenciasLocales`]: archivo `~/.casimiro/preferencias.ini`. Guarda lo
+//! * [`PreferenciasLocales`]: archivo `~/.relieve/preferencias.ini`. Guarda lo
 //!   que depende de cada equipo: la voz elegida (sus identificadores son
 //!   propios de cada sistema), el volumen, la velocidad y el tono.
 

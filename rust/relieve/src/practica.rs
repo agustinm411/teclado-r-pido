@@ -6,7 +6,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use casimiro_nucleo::controladores::practica::ControladorPractica;
+use relieve_nucleo::controladores::practica::ControladorPractica;
 use wxdragon::prelude::*;
 use wxdragon::widgets::textctrl::TextAttr;
 

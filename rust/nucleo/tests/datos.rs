@@ -8,18 +8,18 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use casimiro_nucleo::Error;
-use casimiro_nucleo::modelos::base_datos::{BaseDatos, Opciones, leer_config_de, utc_a_local};
-use casimiro_nucleo::modelos::cache_ia::ModeloCacheIa;
-use casimiro_nucleo::modelos::lecciones::ModeloLecciones;
-use casimiro_nucleo::modelos::preferencias::{ModeloPreferencias, PreferenciasLocales};
-use casimiro_nucleo::modelos::usuarios::ModeloUsuarios;
-use casimiro_nucleo::servicios::ia::{
+use relieve_nucleo::Error;
+use relieve_nucleo::modelos::base_datos::{BaseDatos, Opciones, leer_config_de, utc_a_local};
+use relieve_nucleo::modelos::cache_ia::ModeloCacheIa;
+use relieve_nucleo::modelos::lecciones::ModeloLecciones;
+use relieve_nucleo::modelos::preferencias::{ModeloPreferencias, PreferenciasLocales};
+use relieve_nucleo::modelos::usuarios::ModeloUsuarios;
+use relieve_nucleo::servicios::ia::{
     GeneradorIa, RESERVA_EJERCICIOS, RESERVA_MOTIVACION, ServicioIa, nuevo_id_equipo,
 };
-use casimiro_nucleo::servicios::seguridad;
-use casimiro_nucleo::servicios::voz::{Ajustes, ServicioVoz};
-use casimiro_nucleo::valores;
+use relieve_nucleo::servicios::seguridad;
+use relieve_nucleo::servicios::voz::{Ajustes, ServicioVoz};
+use relieve_nucleo::valores;
 use comun::*;
 use serde_json::{Value, json};
 
@@ -54,7 +54,7 @@ fn una_base_sqlite_antigua_se_migra() {
         let usuarios = ModeloUsuarios::nuevo(bd.clone());
         let vieja = usuarios.buscar_por_nombre("vieja").unwrap().unwrap();
         assert!(!vieja.motivacion_ia && !vieja.dictado_detallado);
-        usuarios.establecer_licencia(vieja.id, "CAS-NUEVA").unwrap();
+        usuarios.establecer_licencia(vieja.id, "REL-NUEVA").unwrap();
         for tabla in ["usuarios", "lecciones", "sesiones"] {
             assert!(!bd.columnas(tabla).unwrap().contains("modo"));
         }
@@ -311,9 +311,9 @@ fn sin_licencia_no_hay_ia() {
     assert_eq!(ia.url_servidor(), "https://ia.prueba");
     assert!(ia.motivo_no_disponible().unwrap().contains("Opciones"));
     assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().codigo(), "sin_licencia");
-    ia.establecer_licencia(Some(" cas-abcde-fgh ij "), None);
+    ia.establecer_licencia(Some(" rel-abcde-fgh ij "), None);
     assert!(ia.disponible());
-    assert_eq!(ia.licencia().as_deref(), Some("CAS-ABCDE-FGHIJ"));
+    assert_eq!(ia.licencia().as_deref(), Some("REL-ABCDE-FGHIJ"));
     ia.establecer_licencia(None, Some("Su profesor no tiene licencia."));
     assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().to_string(), "Su profesor no tiene licencia.");
     ia.establecer_licencia(Some("   "), None);
@@ -331,7 +331,7 @@ fn peticiones_al_servidor() {
         (200, json!({"contenido": "", "explicacion": ""}).to_string()),
     ]);
     let ia = ServicioIa::con_url(&url, None, " abc 123 ");
-    ia.establecer_licencia(Some("cas-prueba"), None);
+    ia.establecer_licencia(Some("rel-prueba"), None);
     let e = ia.generar_ejercicio(35, " El mar ", "genera un ejercicio  con solo las letras f y j").unwrap();
     assert_eq!((e.contenido.as_str(), e.explicacion.as_str()), ("fj jf ffj", "Practicarás f y j."));
     assert_eq!(ia.generar_motivacion("Ana", true).unwrap(), "Ana, sigue así");
@@ -352,7 +352,7 @@ fn peticiones_al_servidor() {
     );
     assert_eq!(serde_json::from_str::<Value>(&recibidas[1].cuerpo).unwrap(), json!({"aprobada": true}));
     for p in recibidas.iter() {
-        for esperada in ["x-licencia: cas-prueba", "x-equipo: abc123", "x-equipo-nombre: "] {
+        for esperada in ["x-licencia: rel-prueba", "x-equipo: abc123", "x-equipo-nombre: "] {
             assert!(p.cabeceras.iter().any(|c| c.starts_with(esperada)), "{esperada} en {:?}", p.cabeceras);
         }
     }
@@ -363,13 +363,13 @@ fn errores_del_servidor() {
     let agotada = json!({"error": "cuota_agotada", "mensaje": "Cuota agotada."}).to_string();
     let (url, _) = servidor_falso(vec![(429, agotada), (401, "no json".into()), (500, String::new())]);
     let ia = ServicioIa::con_url(&url, None, "x");
-    ia.establecer_licencia(Some("CAS-PRUEBA"), None);
+    ia.establecer_licencia(Some("REL-PRUEBA"), None);
     let error = ia.generar_ejercicio(1, "", "").unwrap_err();
     assert_eq!((error.codigo(), error.to_string().as_str()), ("cuota_agotada", "Cuota agotada."));
     assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().codigo(), "licencia_invalida");
     assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().codigo(), "servidor");
     let ia = ServicioIa::con_url("http://127.0.0.1:1", None, "x");
-    ia.establecer_licencia(Some("CAS-PRUEBA"), None);
+    ia.establecer_licencia(Some("REL-PRUEBA"), None);
     assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().codigo(), "sin_conexion");
 }
 
@@ -383,7 +383,7 @@ fn la_reserva_llena_ahorra_peticiones() {
     let total = respuestas.len();
     let (url, recibidas) = servidor_falso(respuestas);
     let ia = ServicioIa::con_url(&url, Some(ModeloCacheIa::nuevo(e.bd.clone())), "x");
-    ia.establecer_licencia(Some("CAS-PRUEBA"), None);
+    ia.establecer_licencia(Some("REL-PRUEBA"), None);
     for _ in 0..RESERVA_EJERCICIOS {
         ia.generar_ejercicio(2, "El Mar", "").unwrap();
     }

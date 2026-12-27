@@ -1,8 +1,7 @@
 __pycache__/
 *.py[cod]
 .env
-.casimiro/
-.teclaexperta/
+.relieve/
 *.db
 .DS_Store
 config.ini

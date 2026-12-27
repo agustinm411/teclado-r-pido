@@ -2,11 +2,11 @@
 
 mod comun;
 
-use casimiro_nucleo::controladores::auth::ControladorAuth;
-use casimiro_nucleo::controladores::ejercicios::GestionEjercicios;
-use casimiro_nucleo::controladores::practica::{OpcionesPractica, TipoEjercicio, detectar_tipo};
-use casimiro_nucleo::modelos::configuracion::CambiosConfiguracion;
-use casimiro_nucleo::modelos::lecciones::CambiosLeccion;
+use relieve_nucleo::controladores::auth::ControladorAuth;
+use relieve_nucleo::controladores::ejercicios::GestionEjercicios;
+use relieve_nucleo::controladores::practica::{OpcionesPractica, TipoEjercicio, detectar_tipo};
+use relieve_nucleo::modelos::configuracion::CambiosConfiguracion;
+use relieve_nucleo::modelos::lecciones::CambiosLeccion;
 use comun::*;
 
 // --- cuentas ----------------------------------------------------------------
@@ -71,7 +71,7 @@ fn cada_profesor_solo_ve_y_toca_a_sus_alumnos() {
     let maria = e.profesor(&e.maria(), None);
     let de_juan = juan.crear_alumno("alumno1", "1234", 1).unwrap();
     maria.crear_alumno("alumno2", "1234", 1).unwrap();
-    let nombres = |c: &casimiro_nucleo::controladores::profesor::ControladorProfesor| {
+    let nombres = |c: &relieve_nucleo::controladores::profesor::ControladorProfesor| {
         c.listar_mis_alumnos().unwrap().into_iter().map(|a| a.nombre).collect::<Vec<_>>()
     };
     assert_eq!(nombres(&juan), ["alumno1"]);
@@ -111,38 +111,18 @@ fn el_alumno_usa_la_licencia_de_su_profesor() {
     let juan = e.juan();
     let maria = e.maria();
     let alumno = e.profesor(&juan, None).crear_alumno("ali", "1234", 1).unwrap();
-    e.usuarios.establecer_licencia(maria.id, "CAS-OTRA").unwrap();
+    e.usuarios.establecer_licencia(maria.id, "REL-OTRA").unwrap();
     assert_eq!(e.usuarios.licencia_de(&alumno).unwrap(), None);
     // Una licencia guardada en el propio alumno se ignora.
-    e.usuarios.establecer_licencia(alumno.id, "CAS-ALUMNO").unwrap();
+    e.usuarios.establecer_licencia(alumno.id, "REL-ALUMNO").unwrap();
     assert_eq!(e.usuarios.licencia_de(&e.releer(&alumno)).unwrap(), None);
-    e.usuarios.establecer_licencia(juan.id, " cas-aaaaa-bbbbb ").unwrap();
+    e.usuarios.establecer_licencia(juan.id, " rel-aaaaa-bbbbb ").unwrap();
     for u in [&juan, &alumno] {
-        assert_eq!(e.usuarios.licencia_de(&e.releer(u)).unwrap().as_deref(), Some("CAS-AAAAA-BBBBB"));
+        assert_eq!(e.usuarios.licencia_de(&e.releer(u)).unwrap().as_deref(), Some("REL-AAAAA-BBBBB"));
     }
     e.usuarios.establecer_licencia(juan.id, "").unwrap();
     assert_eq!(e.releer(&juan).licencia, None);
     assert_eq!(e.usuarios.licencia_de(&alumno).unwrap(), None);
-}
-
-#[test]
-fn la_licencia_antigua_se_reparte_a_quien_no_tiene() {
-    let e = Entorno::nuevo();
-    let juan = e.juan();
-    let maria = e.maria();
-    let ana = e.auth.crear_autonomo("ana", "claveauto").unwrap();
-    let ali = e.profesor(&juan, None).crear_alumno("ali", "1234", 1).unwrap();
-    e.usuarios.establecer_licencia(maria.id, "CAS-PROPIA").unwrap();
-    assert_eq!(e.usuarios.asignar_licencia_a_quien_no_tenga(" cas-vieja ").unwrap(), 2);
-    let licencias = [&juan, &maria, &ana, &ali].map(|u| e.releer(u).licencia);
-    assert_eq!(licencias.each_ref().map(|l| l.as_deref()), [
-        Some("CAS-VIEJA"),
-        Some("CAS-PROPIA"),
-        Some("CAS-VIEJA"),
-        None
-    ]);
-    assert_eq!(e.usuarios.asignar_licencia_a_quien_no_tenga("CAS-VIEJA").unwrap(), 0);
-    assert_eq!(e.usuarios.asignar_licencia_a_quien_no_tenga("  ").unwrap(), 0);
 }
 
 // --- criterios y lecciones habilitadas ------------------------------------------
@@ -313,11 +293,11 @@ fn exportar_e_importar() {
     let l = juan.crear_ejercicio(nuevo).unwrap();
     assert_eq!(juan.exportar_ejercicios(&ruta, Some(&[l.id])).unwrap(), 1);
     let datos: serde_json::Value = serde_json::from_slice(&std::fs::read(&ruta).unwrap()).unwrap();
-    assert_eq!(datos["formato"], "casimiro-ejercicios");
+    assert_eq!(datos["formato"], "relieve-ejercicios");
     assert!(datos["ejercicios"][0].get("id").is_none());
     let copia = maria.importar_ejercicios(&ruta).unwrap().remove(0);
     assert_ne!(copia.id, l.id);
-    assert_eq!(copia, casimiro_nucleo::modelos::lecciones::Leccion {
+    assert_eq!(copia, relieve_nucleo::modelos::lecciones::Leccion {
         id: copia.id,
         creada_por: Some(u_maria.id),
         ..l
@@ -341,10 +321,10 @@ fn importar_un_archivo_invalido_no_crea_nada() {
         "no es json",
         "[]",
         r#"{"formato": "otro", "ejercicios": []}"#,
-        r#"{"formato": "casimiro-ejercicios", "ejercicios": []}"#,
-        r#"{"formato": "casimiro-ejercicios", "ejercicios": [{"nivel": 1, "nombre": "Bien", "contenido": "asdf"},
+        r#"{"formato": "relieve-ejercicios", "ejercicios": []}"#,
+        r#"{"formato": "relieve-ejercicios", "ejercicios": [{"nivel": 1, "nombre": "Bien", "contenido": "asdf"},
             {"nivel": 0, "nombre": "Mal", "contenido": "asdf"}]}"#,
-        r#"{"formato": "casimiro-ejercicios", "ejercicios": [{"nivel": 1, "nombre": "x", "contenido": " "}]}"#,
+        r#"{"formato": "relieve-ejercicios", "ejercicios": [{"nivel": 1, "nombre": "x", "contenido": " "}]}"#,
     ] {
         std::fs::write(&ruta, contenido).unwrap();
         assert!(es_valor(juan.importar_ejercicios(&ruta)), "{contenido}");

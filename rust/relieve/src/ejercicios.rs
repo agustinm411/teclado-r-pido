@@ -6,11 +6,11 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use casimiro_nucleo::Resultado;
-use casimiro_nucleo::controladores::ejercicios::GestionEjercicios;
-use casimiro_nucleo::modelos::lecciones::{CambiosLeccion, Leccion, NuevaLeccion};
-use casimiro_nucleo::servicios::ia::EjercicioGenerado;
-use casimiro_nucleo::servicios::voz::ServicioVoz;
+use relieve_nucleo::Resultado;
+use relieve_nucleo::controladores::ejercicios::GestionEjercicios;
+use relieve_nucleo::modelos::lecciones::{CambiosLeccion, Leccion, NuevaLeccion};
+use relieve_nucleo::servicios::ia::EjercicioGenerado;
+use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};

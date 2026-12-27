@@ -42,7 +42,7 @@ jobs:
         working-directory: rust
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo test --locked -p casimiro-nucleo -p casimiro-servidor
+        run: cargo test --locked -p relieve-nucleo -p relieve-servidor
 
       - name: La aplicación abre su ventana
         run: |
@@ -64,16 +64,11 @@ jobs:
         run: |
           $inst = (Get-Item rust\installer\windows\salida\*.exe).FullName
           $dir = "$env:RUNNER_TEMP\Relieve"
-          # Restos de una instalación de Casimiro, que deben desaparecer.
           $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
-          $viejos = "$dir\Casimiro.exe", "$menu\Casimiro\Casimiro.lnk"
-          foreach ($v in $viejos) { $null = New-Item $v -ItemType File -Force }
           $p = Start-Process $inst '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir" -Wait -PassThru
           if ($p.ExitCode) { throw "El instalador terminó con $($p.ExitCode)" }
           Get-ChildItem $dir | Format-Table Name, Length
           Get-Content "$dir\config.ini" -Encoding utf8
-          foreach ($v in $viejos) { if (Test-Path $v) { throw "Queda $v" } }
-          if (Test-Path "$menu\Casimiro") { throw 'Queda el grupo Casimiro en el menú Inicio' }
           Get-ChildItem "$menu\Relieve*" -Recurse | Format-Table FullName
           if (-not (Test-Path "$menu\Relieve Mecanografía\*.lnk")) { throw 'Falta el acceso en el menú Inicio' }
           $p = Start-Process "$dir\Relieve.exe" --comprobar-bd -Wait -PassThru
