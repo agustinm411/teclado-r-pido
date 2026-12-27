@@ -1,30 +1,21 @@
-# Casimiro
+# Relieve
 
-Aplicación de escritorio en Python 3.12 con wxPython para enseñar mecanografía
-en español neutro. Totalmente accesible para personas ciegas o con baja visión
-y creada por un desarrollador ciego; de ahí el guiño del nombre: Casimiro,
-«casi miro». Los ejercicios los personaliza el profesor para cada alumno.
+Aplicación de escritorio para aprender mecanografía en español neutro con el
+profe Casimiro. Totalmente accesible para personas ciegas o con baja visión y
+creada por un desarrollador ciego. El nombre recuerda las marcas en relieve de la
+F y la J, que indican dónde poner los dedos sin mirar. Los ejercicios los
+personaliza el profesor para cada alumno.
 
-> La versión 2, en Rust, se llama Relieve y está en la carpeta [`rust/`](rust/README.md). Usa los
-> mismos datos que esta. Diferencias y estado: [`rust/MIGRACION.md`](rust/MIGRACION.md).
+Está escrita en Rust y usa los controles nativos del sistema. El código, la
+compilación y las pruebas se explican en [`rust/README.md`](rust/README.md).
 
-## Arquitectura
-
-El proyecto sigue el patrón **Modelo–Vista–Controlador (MVC)**:
-
-```
-src/
-├── models/         # Acceso a MariaDB y entidades del dominio
-├── views/          # Interfaces wxPython (sin lógica de negocio)
-├── controllers/    # Orquestan modelos y vistas
-├── services/       # Voz (pyttsx3), sonido, seguridad, cliente del servidor de IA
-└── data/           # Contenido estático (lecciones)
-servidor/           # Servidor de IA de Casimiro (clave de Anthropic y licencias)
-```
+Es la continuación de Casimiro, escrita en Python, y usa sus mismos datos. Los
+cambios están en [`rust/MIGRACION.md`](rust/MIGRACION.md). El nombre anterior se
+conserva en la carpeta de datos, las variables y la base de datos.
 
 ## Síntesis de voz
 
-La voz sintética (pyttsx3) **dicta al usuario lo que debe escribir** antes y
+La voz sintética (SAPI 5 en Windows, espeak-ng en Linux) **dicta al usuario lo que debe escribir** antes y
 durante cada ejercicio, lo que permite practicar sin ver la pantalla. Cada
 carácter se anuncia con su nombre fonético (por ejemplo "eñe", "punto", "coma",
 "espacio") para máxima claridad.
@@ -50,7 +41,7 @@ instalación (o en `config.ini`):
   local `~/.casimiro/datos.db`; no necesita servidor ni configuración.
   Es el motor por defecto.
 - **Institucional (MariaDB)** — aula o red. Los datos se guardan en un
-  servidor **MariaDB** (10.5 o superior) compartido, vía PyMySQL.
+  servidor **MariaDB** (10.5 o superior) compartido.
   Preparación del servidor con los valores por defecto:
 
 ```sql
@@ -115,14 +106,14 @@ anterior no entiende ese formato y rechazaría a ese usuario.
 Los ajustes propios de cada equipo (voz elegida, volumen, velocidad, tono y
 ahorro de peticiones de IA) se guardan en `~/.casimiro/preferencias.ini`, no
 en la base de datos: en uso institucional la base la comparten todos los
-equipos. La licencia de Casimiro va con cada profesor (columna de la tabla
+equipos. La licencia de Relieve va con cada profesor (columna de la tabla
 de usuarios), así que en uso institucional le sigue a cualquier equipo del
 aula.
 
 ## Inteligencia artificial y licencias
 
 Los ejercicios y mensajes generados con IA no salen de la aplicación hacia
-Anthropic, sino hacia el **servidor de IA de Casimiro** (carpeta `servidor/`),
+Anthropic, sino hacia el **servidor de IA de Relieve** (carpeta `rust/servidor/`),
 que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
@@ -146,15 +137,15 @@ en el aula, en casa y en un portátil. El servidor valida la licencia,
 descuenta la cuota y rechaza las revocadas, caducadas, agotadas o usadas en
 más equipos de los permitidos, con un mensaje que la aplicación lee por voz.
 Las licencias se crean y administran en el servidor (véase
-`servidor/README.md`).
+`rust/servidor/README.md`).
 
 El profesor introduce su licencia desde el menú **Opciones, Licencia de
-Casimiro**; para los alumnos el menú está deshabilitado. Los instaladores
+Relieve**; para los alumnos el menú está deshabilitado. Los instaladores
 pueden escribir una **licencia por defecto** en `config.ini` (también vale la
 variable de entorno `CASIMIRO_LICENCIA`): la recibe automáticamente el primer
 profesor o autónomo que inicie sesión sin licencia propia, lo que basta en
 una instalación con un solo profesor. La dirección del servidor es
-`URL_SERVIDOR_POR_DEFECTO` en `src/services/ai_service.py` (cámbiela antes de
+`URL_SERVIDOR_POR_DEFECTO` en `rust/nucleo/src/servicios/ia.rs` (cámbiela antes de
 generar los instaladores), o bien `CASIMIRO_IA_URL` o `config.ini`:
 
 ```ini
@@ -172,38 +163,16 @@ petición, reutiliza una al azar sin gastar cuota, incluso sin conexión.
 Ambos instaladores preguntan el **tipo de uso** (personal o institucional) y
 configuran el motor de base de datos según la respuesta; en el uso
 institucional piden además los datos de conexión del servidor MariaDB. Después
-piden la **licencia de Casimiro** (opcional: se puede introducir luego desde
+piden la **licencia de Relieve** (opcional: se puede introducir luego desde
 el menú Opciones).
 
-- **Linux** — `installer/linux/instalar.sh`. Interactivo, o desatendido con
-  `--uso personal|institucional` (y `--host`, `--usuario`, `--licencia`,
-  etc.). Copia la
-  aplicación, crea un entorno virtual con las dependencias, escribe
-  `config.ini`, prueba la conexión (institucional) y crea el lanzador y la
-  entrada de menú.
-- **Windows** — `installer/windows/construir.bat` genera el instalador:
-  empaqueta la aplicación con PyInstaller (`Casimiro.spec`) y compila
-  `Casimiro.iss` con Inno Setup 6. El instalador resultante muestra la
-  página "Tipo de uso" y, si es institucional, la de datos del servidor;
-  al terminar escribe `config.ini` en la carpeta de instalación.
-
-## Pruebas
-
-`python -m unittest discover -s tests` corre con SQLite (sin servidor).
-Con `CASIMIRO_PRUEBAS_MOTOR=mariadb` corren contra un servidor MariaDB creando
-una base efímera por prueba; para ello el usuario necesita:
-
-```sql
-GRANT ALL PRIVILEGES ON `casimiro\_%`.* TO 'casimiro'@'localhost';
-GRANT CREATE ON *.* TO 'casimiro'@'localhost';
-```
-
-## Ejecución
-
-```bash
-pip install -r requirements.txt
-python main.py
-```
+- **Linux** — `rust/installer/linux/instalar.sh`. Interactivo, o desatendido con
+  `--uso personal|institucional` (`--ayuda` muestra todas las opciones). Copia el
+  programa, escribe `config.ini`, prueba la conexión (institucional) y crea el
+  lanzador y la entrada de menú.
+- **Windows** — `rust/installer/windows/construir.bat` genera el instalador con
+  Inno Setup 6. GitHub Actions también lo genera con cada cambio; queda en
+  «Artifacts», al final de cada ejecución.
 
 ## Perfiles
 
