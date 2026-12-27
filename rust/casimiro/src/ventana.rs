@@ -62,7 +62,7 @@ impl Ventana {
     /// Abre la base de datos y muestra la ventana. Si no se puede, el error ya
     /// se ha mostrado.
     pub fn abrir() -> Option<Rc<Self>> {
-        let marco = Frame::builder().with_title("Casimiro").with_size(Size::new(960, 640)).build();
+        let marco = Frame::builder().with_title("Casimiro").with_size(Size::new(960, 700)).build();
         match Self::nueva(marco) {
             Ok(ventana) => {
                 ventana.mostrar_login();

@@ -152,14 +152,10 @@ impl VistaLogin {
             "Ya existe un profesor. Escribe el nombre y la contraseña de un profesor que autorice la nueva cuenta.",
         );
         let d = Dialogo::nuevo(&self.panel, "Autorización de profesor", 420, 260);
-        let instruccion = texto(
-            &d.ventana,
+        d.explicar(
             "Ya existe un profesor. Para crear otra cuenta, un profesor registrado debe autorizarla con sus \
              credenciales:",
-            13,
         );
-        instruccion.wrap(380);
-        d.sizer.add(&instruccion, 0, BORDE, 10);
         let campos = rejilla(8);
         let nombre = fila(&d.ventana, &campos, "Profesor", "Nombre del profesor que autoriza", || {
             TextCtrl::builder(&d.ventana).build()

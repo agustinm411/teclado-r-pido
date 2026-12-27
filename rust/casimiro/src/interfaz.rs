@@ -115,8 +115,16 @@ pub fn confirmar(parent: &dyn WxWidget, mensaje: &str, titulo: &str) -> bool {
 
 /// Pide un texto; `None` si se cancela.
 pub fn pedir_texto(parent: &dyn WxWidget, mensaje: &str, titulo: &str, valor: &str) -> Option<String> {
-    let dialogo = TextEntryDialog::builder(parent, mensaje, titulo).with_default_value(valor).build();
-    (dialogo.show_modal() == ID_OK).then(|| dialogo.get_value().unwrap_or_default())
+    let d = Dialogo::nuevo(parent, titulo, 480, 0);
+    d.explicar(mensaje);
+    let campo = TextCtrl::builder(&d.ventana).with_value(valor).build();
+    fuente(&campo, 14);
+    etiquetar(&campo, mensaje);
+    d.sizer.add(&campo, 0, SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right, 15);
+    d.preparar();
+    campo.set_focus();
+    campo.select_all();
+    d.mostrar().then(|| campo.get_value())
 }
 
 /// Pide elegir una opción de una lista; `None` si se cancela.
@@ -127,9 +135,22 @@ pub fn pedir_opcion(
     opciones: &[&str],
     elegida: usize,
 ) -> Option<usize> {
-    let dialogo = SingleChoiceDialog::builder(parent, mensaje, titulo, opciones).build();
-    dialogo.set_selection(elegida as i32);
-    (dialogo.show_modal() == ID_OK).then(|| usize::try_from(dialogo.get_selection()).ok()).flatten()
+    let d = Dialogo::nuevo(parent, titulo, 480, 320);
+    d.explicar(mensaje);
+    let lista = ListBox::builder(&d.ventana).build();
+    fuente(&lista, 14);
+    etiquetar(&lista, mensaje);
+    opciones.iter().for_each(|o| lista.append(o));
+    lista.set_selection(elegida as u32, true);
+    d.sizer.add(&lista, 1, SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right, 15);
+    d.preparar();
+    let ventana = d.ventana;
+    lista.on_item_double_clicked(move |_| ventana.end_modal(ID_OK));
+    lista.set_focus();
+    if !d.mostrar() {
+        return None;
+    }
+    lista.get_selection().map(|i| i as usize)
 }
 
 /// Diálogo propio con botones Aceptar y Cancelar. Se destruye al soltarlo.
@@ -145,6 +166,13 @@ impl Dialogo {
             .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
             .build();
         Dialogo { ventana, sizer: vertical(), tamano: (ancho, alto) }
+    }
+
+    /// Texto explicativo al principio del diálogo.
+    pub fn explicar(&self, mensaje: &str) {
+        let t = texto(&self.ventana, mensaje, 13);
+        t.wrap(self.tamano.0 - 40);
+        self.sizer.add(&t, 0, BORDE, 15);
     }
 
     /// Añade los botones y ajusta el tamaño al contenido. Se llama después de
