@@ -179,16 +179,27 @@ impl Dialogo {
     /// crear los campos: el orden de creación es el de tabulación. Devuelve el
     /// botón Aceptar.
     pub fn preparar(&self) -> Button {
+        self.terminar(true)
+    }
+
+    /// Como [`Self::preparar`], solo con Aceptar: no hay nada que cancelar.
+    pub fn preparar_informativo(&self) {
+        self.terminar(false);
+    }
+
+    fn terminar(&self, con_cancelar: bool) -> Button {
         let aceptar = Button::builder(&self.ventana).with_id(ID_OK).with_label("Aceptar").build();
-        let cancelar = Button::builder(&self.ventana).with_id(ID_CANCEL).with_label("Cancelar").build();
         aceptar.set_default();
         let botones = horizontal();
         botones.add_stretch_spacer(1);
         botones.add(&aceptar, 0, BORDE, 5);
-        botones.add(&cancelar, 0, BORDE, 5);
+        if con_cancelar {
+            let cancelar = Button::builder(&self.ventana).with_id(ID_CANCEL).with_label("Cancelar").build();
+            botones.add(&cancelar, 0, BORDE, 5);
+        }
         self.sizer.add_sizer(&botones, 0, BORDE | SizerFlag::Expand, 10);
         self.ventana.set_affirmative_id(ID_OK);
-        self.ventana.set_escape_id(ID_CANCEL);
+        self.ventana.set_escape_id(if con_cancelar { ID_CANCEL } else { ID_OK });
         self.ventana.set_sizer_and_fit(self.sizer, true);
         let justo = self.ventana.get_size();
         self.ventana.set_size(Size::new(justo.width.max(self.tamano.0), justo.height.max(self.tamano.1)));

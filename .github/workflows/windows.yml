@@ -89,6 +89,15 @@ jobs:
           foreach ($l in 'url = https://ia.prueba.com', 'licencia = REL-PRUEBA') {
             if (-not (Select-String "$dir\config.ini" -Pattern "^$l$" -Quiet)) { throw "Falta «$l»" }
           }
+          # Tampoco cambia el tipo de uso ni los datos de MariaDB.
+          $bd = 'motor = mariadb', 'host = 10.0.0.5', 'puerto = 3307', 'usuario = aula', 'contrasena = ñandú;1', 'nombre = escuela'
+          Set-Content "$dir\config.ini" (@('[base_de_datos]') + $bd) -Encoding utf8
+          $p = Start-Process $inst '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode) { throw "La reinstalación terminó con $($p.ExitCode)" }
+          $config = Get-Content "$dir\config.ini" -Encoding utf8
+          $config
+          foreach ($l in $bd) { if ($config -cnotcontains $l) { throw "Falta «$l»" } }
+          if (-not (Test-Path "$dir\config.ini.anterior")) { throw 'Falta la copia de config.ini' }
           $p = Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($p.ExitCode) { throw "El desinstalador terminó con $($p.ExitCode)" }
 

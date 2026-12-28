@@ -149,6 +149,28 @@ impl ModeloUsuarios {
         Ok(())
     }
 
+    /// Crea un código de recuperación nuevo, que anula el anterior. Solo se
+    /// guarda su hash: hay que mostrárselo ahora al usuario.
+    pub fn nuevo_codigo_recuperacion(&self, id: i64) -> Resultado<String> {
+        let codigo = seguridad::generar_codigo();
+        let salt = seguridad::generar_salt();
+        let hash = seguridad::hash_contrasena(&seguridad::normalizar_codigo(&codigo), &salt);
+        self.bd
+            .conexion
+            .ejecutar("UPDATE usuarios SET recuperacion = ? WHERE id = ?", valores![format!("{salt} {hash}"), id])?;
+        Ok(codigo)
+    }
+
+    /// Usuario al que corresponden el nombre y el código de recuperación.
+    pub fn comprobar_codigo(&self, nombre: &str, codigo: &str) -> Resultado<Option<Usuario>> {
+        let Some(fila) = self.fila_por_nombre(nombre)? else { return Ok(None) };
+        let guardado = fila.texto_opcional("recuperacion").unwrap_or_default();
+        let valido = guardado
+            .split_once(' ')
+            .is_some_and(|(salt, hash)| seguridad::verificar(&seguridad::normalizar_codigo(codigo), salt, hash));
+        Ok(valido.then(|| de_fila(&fila)))
+    }
+
     fn marcar(&self, id: i64, columna: &str, valor: bool) -> Resultado<()> {
         self.bd.conexion.ejecutar(&format!("UPDATE usuarios SET {columna} = ? WHERE id = ?"), valores![valor, id])?;
         Ok(())

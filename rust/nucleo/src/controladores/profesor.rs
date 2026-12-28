@@ -60,7 +60,7 @@ impl ControladorProfesor {
 
     /// El alumno empieza en `nivel_inicial`: las lecciones de niveles
     /// inferiores quedan deshabilitadas (se pueden volver a habilitar desde
-    /// «Gestionar lecciones»).
+    /// «Lecciones habilitadas»).
     pub fn crear_alumno(&self, nombre: &str, contrasena: &str, nivel_inicial: i64) -> Resultado<Usuario> {
         let alumno = self.auth.crear_alumno(nombre, contrasena, self.profesor.id)?;
         self.config.transaccion(|| {

@@ -1,5 +1,9 @@
-//! Esquemas de ambos motores. Son los mismos de la versión en Python: una
-//! base creada por cualquiera de las dos sirve para la otra.
+//! Esquemas de ambos motores. Las bases de versiones anteriores se adaptan al
+//! abrirlas.
+//!
+//! Las lecciones comunes (`creada_por` nulo) no se modifican: quien las cambia
+//! o las quita las oculta para sí en `lecciones_ocultas` y, si las cambia,
+//! recibe una copia propia con `origen_id`.
 
 pub const ESQUEMA_SQLITE: &str = r#"
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -13,6 +17,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     motivacion_ia INTEGER NOT NULL DEFAULT 0,
     dictado_detallado INTEGER NOT NULL DEFAULT 0,
     licencia TEXT,
+    recuperacion TEXT,
     fecha_creacion TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (profesor_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
@@ -25,7 +30,16 @@ CREATE TABLE IF NOT EXISTS lecciones (
     descripcion TEXT,
     instrucciones TEXT,
     creada_por INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
-    efimera INTEGER NOT NULL DEFAULT 0
+    efimera INTEGER NOT NULL DEFAULT 0,
+    origen_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS lecciones_ocultas (
+    usuario_id INTEGER NOT NULL,
+    leccion_id INTEGER NOT NULL,
+    PRIMARY KEY (usuario_id, leccion_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (leccion_id) REFERENCES lecciones(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS configuracion_alumno (
@@ -92,6 +106,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     motivacion_ia TINYINT(1) NOT NULL DEFAULT 0,
     dictado_detallado TINYINT(1) NOT NULL DEFAULT 0,
     licencia VARCHAR(64) NULL,
+    recuperacion TEXT,
     fecha_creacion DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     FOREIGN KEY (profesor_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
@@ -105,7 +120,16 @@ CREATE TABLE IF NOT EXISTS lecciones (
     instrucciones TEXT,
     creada_por INT NULL,
     efimera TINYINT(1) NOT NULL DEFAULT 0,
+    origen_id INT NULL,
     FOREIGN KEY (creada_por) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lecciones_ocultas (
+    usuario_id INT NOT NULL,
+    leccion_id INT NOT NULL,
+    PRIMARY KEY (usuario_id, leccion_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (leccion_id) REFERENCES lecciones(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS configuracion_alumno (

@@ -130,13 +130,37 @@ impl Controles {
     }
 }
 
+/// Tamaño de letra y alto contraste, que cada usuario conserva.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct AjustesPantalla {
+    tamano: i32,
+    alto_contraste: bool,
+}
+
+impl AjustesPantalla {
+    /// Lee lo que escribe [`Self::guardar`]; si falta o no se entiende, los
+    /// valores iniciales.
+    pub fn leer(texto: Option<&str>) -> Self {
+        let mut partes = texto.unwrap_or_default().split(' ');
+        let tamano = partes.next().and_then(|t| t.parse().ok()).unwrap_or(TAMANO_FUENTE_DEFECTO);
+        AjustesPantalla {
+            tamano: tamano.clamp(TAMANO_FUENTE_MIN, TAMANO_FUENTE_MAX),
+            alto_contraste: partes.next() == Some("1"),
+        }
+    }
+
+    pub fn guardar(self) -> String {
+        format!("{} {}", self.tamano, u8::from(self.alto_contraste))
+    }
+}
+
 pub struct VistaPractica {
     pub panel: Panel,
     controles: Cell<Controles>,
     controlador: RefCell<ControladorPractica>,
     al_terminar: Box<dyn Fn()>,
-    tamano: Cell<i32>,
-    alto_contraste: Cell<bool>,
+    al_ajustar: Box<dyn Fn(AjustesPantalla)>,
+    ajustes: Cell<AjustesPantalla>,
     /// Desde que la lección termina (o se sale) hasta que se reemplaza el panel:
     /// evita que cada tecla de la espera vuelva a avisar del final.
     terminando: Cell<bool>,
@@ -144,7 +168,13 @@ pub struct VistaPractica {
 }
 
 impl VistaPractica {
-    pub fn nueva(parent: &Frame, controlador: ControladorPractica, al_terminar: impl Fn() + 'static) -> Rc<Self> {
+    pub fn nueva(
+        parent: &Frame,
+        controlador: ControladorPractica,
+        ajustes: AjustesPantalla,
+        al_ajustar: impl Fn(AjustesPantalla) + 'static,
+        al_terminar: impl Fn() + 'static,
+    ) -> Rc<Self> {
         let panel = Panel::builder(parent).build();
         let controles = Controles::nuevos(&panel, &controlador.estado().leccion.nombre);
         let vista = Rc::new(VistaPractica {
@@ -152,8 +182,8 @@ impl VistaPractica {
             controles: Cell::new(controles),
             controlador: RefCell::new(controlador),
             al_terminar: Box::new(al_terminar),
-            tamano: Cell::new(TAMANO_FUENTE_DEFECTO),
-            alto_contraste: Cell::new(false),
+            al_ajustar: Box::new(al_ajustar),
+            ajustes: Cell::new(ajustes),
             terminando: Cell::new(false),
             temporizador: Timer::new(&panel),
         });
@@ -177,10 +207,11 @@ impl VistaPractica {
     /// Conecta los controles actuales y los pone en pantalla.
     fn montar(self: &Rc<Self>) {
         let controles = self.controles.get();
-        if self.alto_contraste.get() {
+        let ajustes = self.ajustes.get();
+        if ajustes.alto_contraste {
             controles.aplicar_contraste();
         }
-        controles.aplicar_fuente(self.tamano.get());
+        controles.aplicar_fuente(ajustes.tamano);
         controles.instruccion.wrap(700);
         let sizer = vertical();
         sizer.add(&controles.panel, 1, SizerFlag::Expand, 0);
@@ -281,7 +312,7 @@ impl VistaPractica {
         controles.objetivo.set_value(&estado.leccion.contenido);
         // Se da estilo a todos los tramos: en Windows el texto nuevo hereda el
         // último que se aplicó, no el del control.
-        let (fondo, tinta) = if self.alto_contraste.get() {
+        let (fondo, tinta) = if self.ajustes.get().alto_contraste {
             CONTRASTE
         } else {
             (controles.objetivo.get_background_color(), controles.objetivo.get_foreground_color())
@@ -317,16 +348,21 @@ impl VistaPractica {
     }
 
     fn cambiar_fuente(&self, cambio: i32) {
-        let nuevo = (self.tamano.get() + cambio).clamp(TAMANO_FUENTE_MIN, TAMANO_FUENTE_MAX);
-        if self.tamano.replace(nuevo) != nuevo {
-            self.controles.get().aplicar_fuente(nuevo);
+        let mut ajustes = self.ajustes.get();
+        ajustes.tamano = (ajustes.tamano + cambio).clamp(TAMANO_FUENTE_MIN, TAMANO_FUENTE_MAX);
+        if self.ajustes.replace(ajustes) != ajustes {
+            (self.al_ajustar)(ajustes);
+            self.controles.get().aplicar_fuente(ajustes.tamano);
             self.refrescar();
         }
     }
 
     /// Cambia entre amarillo sobre negro y los colores del sistema.
     fn alternar_contraste(self: &Rc<Self>) {
-        self.alto_contraste.set(!self.alto_contraste.get());
+        let mut ajustes = self.ajustes.get();
+        ajustes.alto_contraste = !ajustes.alto_contraste;
+        self.ajustes.set(ajustes);
+        (self.al_ajustar)(ajustes);
         let nuevos = Controles::nuevos(&self.panel, &self.controlador.borrow().estado().leccion.nombre);
         let anteriores = self.controles.replace(nuevos);
         let con_boton = anteriores.botones[2].has_focus();

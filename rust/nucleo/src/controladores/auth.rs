@@ -77,6 +77,51 @@ impl ControladorAuth {
         self.crear(nombre, contrasena, TipoUsuario::Profesor, None)
     }
 
+    /// Los alumnos no gestionan su contraseña: lo hace su profesor.
+    fn exigir_cuenta_propia(usuario: &Usuario) -> Resultado<()> {
+        if usuario.tipo == TipoUsuario::Alumno {
+            return Err(Error::permiso("La contraseña de los alumnos la cambia su profesor."));
+        }
+        Ok(())
+    }
+
+    fn exigir_contrasena(&self, usuario: &Usuario, contrasena: &str) -> Resultado<()> {
+        match self.usuarios.autenticar(&usuario.nombre, contrasena)? {
+            Some(u) if u.id == usuario.id => Ok(()),
+            _ => Err(Error::valor("La contraseña actual no es correcta.")),
+        }
+    }
+
+    /// Cambia la contraseña de un profesor o autónomo que conoce la actual.
+    pub fn cambiar_contrasena(&self, usuario: &Usuario, actual: &str, nueva: &str) -> Resultado<()> {
+        Self::exigir_cuenta_propia(usuario)?;
+        self.exigir_contrasena(usuario, actual)?;
+        seguridad::validar_longitud(nueva, usuario.tipo)?;
+        self.usuarios.restablecer_contrasena(usuario.id, nueva)
+    }
+
+    /// Código para recuperar la cuenta si se olvida la contraseña. Anula el
+    /// anterior y solo se puede ver ahora.
+    pub fn crear_codigo_recuperacion(&self, usuario: &Usuario, contrasena: &str) -> Resultado<String> {
+        Self::exigir_cuenta_propia(usuario)?;
+        self.exigir_contrasena(usuario, contrasena)?;
+        self.usuarios.nuevo_codigo_recuperacion(usuario.id)
+    }
+
+    /// Pone una contraseña nueva con el código de recuperación. El código sirve
+    /// una vez: devuelve el que lo sustituye.
+    pub fn recuperar_cuenta(&self, nombre: &str, codigo: &str, nueva: &str) -> Resultado<(Usuario, String)> {
+        let usuario = self
+            .usuarios
+            .comprobar_codigo(nombre.trim(), codigo)?
+            .ok_or_else(|| Error::valor("El nombre o el código de recuperación no son correctos."))?;
+        Self::exigir_cuenta_propia(&usuario)?;
+        seguridad::validar_longitud(nueva, usuario.tipo)?;
+        self.usuarios.restablecer_contrasena(usuario.id, nueva)?;
+        let codigo = self.usuarios.nuevo_codigo_recuperacion(usuario.id)?;
+        Ok((usuario, codigo))
+    }
+
     pub fn crear_alumno(&self, nombre: &str, contrasena: &str, profesor_id: i64) -> Resultado<Usuario> {
         self.crear(nombre, contrasena, TipoUsuario::Alumno, Some(profesor_id))
     }

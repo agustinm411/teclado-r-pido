@@ -20,6 +20,22 @@ pub fn generar_salt() -> String {
     hex::encode(bytes)
 }
 
+/// Letras y cifras que no se confunden entre sí al leerlas o copiarlas.
+const ALFABETO_CODIGO: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/// Código aleatorio para recuperar una cuenta: cuatro grupos de cuatro.
+pub fn generar_codigo() -> String {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("el sistema no ofrece números aleatorios");
+    let letras: Vec<char> = bytes.iter().map(|b| ALFABETO_CODIGO[usize::from(b % 32)] as char).collect();
+    letras.chunks(4).map(String::from_iter).collect::<Vec<_>>().join("-")
+}
+
+/// El código, sin importar mayúsculas, espacios ni guiones.
+pub fn normalizar_codigo(codigo: &str) -> String {
+    codigo.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_uppercase).collect()
+}
+
 /// Identificador hexadecimal aleatorio de 32 caracteres.
 pub fn id_aleatorio() -> String {
     generar_salt()

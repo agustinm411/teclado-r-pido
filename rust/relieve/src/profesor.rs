@@ -153,7 +153,7 @@ impl VistaProfesor {
         cuaderno.anadir(
             config,
             "Configuración del alumno",
-            "Elija el alumno y ajuste sus criterios, lecciones y opciones.",
+            "Elige el alumno y ajusta sus criterios, lecciones y opciones.",
             move || selector.set_focus(),
         );
         let vista = self.clone();

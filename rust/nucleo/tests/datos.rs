@@ -176,7 +176,7 @@ fn una_base_mariadb_antigua_se_migra() {
     }
     let nombre = nombre_unico("migra");
     let base = BaseEfimera(abrir_mariadb(&nombre, None), nombre.clone());
-    for tabla in ["cache_ia", "sesiones", "configuracion_alumno", "logros", "lecciones", "usuarios"] {
+    for tabla in ["cache_ia", "sesiones", "configuracion_alumno", "logros", "lecciones_ocultas", "lecciones", "usuarios"] {
         base.0.conexion.ejecutar(&format!("DROP TABLE IF EXISTS {tabla}"), &[]).unwrap();
     }
     for sql in [
