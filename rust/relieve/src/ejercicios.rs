@@ -66,12 +66,8 @@ impl PaginaEjercicios {
             botones.add(&b, 0, BORDE, 5);
             b
         };
-        let nuevo = crear("Nuevo", "Crear un ejercicio nuevo escribiendo su contenido");
-        let con_ia = crear(
-            "Generar con IA",
-            "Crear un ejercicio nuevo generando su contenido con inteligencia artificial a partir del nivel, el \
-             tema y sus instrucciones",
-        );
+        let nuevo =
+            crear("Nuevo", "Crear un ejercicio nuevo, escribiendo su contenido o generándolo con inteligencia artificial");
         let editar = crear("Modificar", "Modificar el ejercicio seleccionado");
         let eliminar = crear("Eliminar", "Eliminar el ejercicio seleccionado");
         let importar = crear("Importar", "Añadir los ejercicios de un archivo exportado desde Relieve");
@@ -89,8 +85,7 @@ impl PaginaEjercicios {
             ejercicios: RefCell::default(),
             al_cambiar: Box::new(al_cambiar),
         });
-        nuevo.on_click(al(&pagina, |p| p.crear(false)));
-        con_ia.on_click(al(&pagina, |p| p.crear(true)));
+        nuevo.on_click(al(&pagina, |p| p.crear()));
         editar.on_click(al(&pagina, Self::editar));
         eliminar.on_click(al(&pagina, Self::eliminar));
         importar.on_click(al(&pagina, Self::importar));
@@ -105,12 +100,8 @@ impl PaginaEjercicios {
         self.lista.set_focus();
     }
 
-    fn motivo_sin_ia(&self) -> Option<String> {
-        motivo_sin_ia(&self.gestor)
-    }
-
     fn actualizar_estado_ia(&self) {
-        self.estado_ia.set_label(&match self.motivo_sin_ia() {
+        self.estado_ia.set_label(&match motivo_sin_ia(&self.gestor) {
             None => "Inteligencia artificial disponible.".into(),
             Some(motivo) => format!("IA no disponible: {motivo}"),
         });
@@ -148,15 +139,8 @@ impl PaginaEjercicios {
         avisar(&self.panel, &error.to_string(), titulo, Icono::Error);
     }
 
-    fn crear(&self, con_ia: bool) {
-        if con_ia {
-            if let Some(motivo) = self.motivo_sin_ia() {
-                avisar(&self.panel, &motivo, "IA no disponible", Icono::Informacion);
-                self.voz.decir(motivo);
-                return;
-            }
-        }
-        let Some(datos) = editar_ejercicio(&self.panel, &self.gestor, None, con_ia) else { return };
+    fn crear(&self) {
+        let Some(datos) = editar_ejercicio(&self.panel, &self.gestor, None) else { return };
         let nombre = datos.nombre.clone();
         match self.gestor.crear_ejercicio(datos) {
             Ok(_) => self.cambiado(format!("Ejercicio {nombre} creado.")),
@@ -166,7 +150,7 @@ impl PaginaEjercicios {
 
     fn editar(self: &Rc<Self>) {
         let Some(leccion) = self.seleccionado() else { return };
-        let Some(datos) = editar_ejercicio(&self.panel, &self.gestor, Some(&leccion), false) else { return };
+        let Some(datos) = editar_ejercicio(&self.panel, &self.gestor, Some(&leccion)) else { return };
         let nombre = datos.nombre.clone();
         let cambios = CambiosLeccion {
             nivel: Some(datos.nivel),
@@ -279,18 +263,12 @@ struct Editor {
 }
 
 /// Abre el editor de un ejercicio y devuelve lo escrito, o `None` si se cancela.
-/// Con `con_ia` el foco empieza en las instrucciones para la IA.
 fn editar_ejercicio(
     parent: &Panel,
     gestor: &Gestor,
     leccion: Option<&Leccion>,
-    con_ia: bool,
 ) -> Option<NuevaLeccion> {
-    let titulo = match leccion {
-        Some(_) => "Modificar ejercicio",
-        None if con_ia => "Nuevo ejercicio con IA",
-        None => "Nuevo ejercicio",
-    };
+    let titulo = if leccion.is_some() { "Modificar ejercicio" } else { "Nuevo ejercicio" };
     let d = Dialogo::nuevo(parent, titulo, 560, 720);
     let v = &d.ventana;
     let campos = rejilla(8);
@@ -366,7 +344,7 @@ fn editar_ejercicio(
         contenido.set_value(&l.contenido);
         instrucciones.set_value(&l.instrucciones);
     }
-    if con_ia { instrucciones.set_focus() } else { nombre.set_focus() }
+    nombre.set_focus();
 
     let editor = Rc::new(Editor {
         ventana,

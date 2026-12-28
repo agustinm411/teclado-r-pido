@@ -182,7 +182,7 @@ regenera el HTML con `docs/generar_manual.py`.
     las lecciones», lista de lecciones habilitadas y casillas de IA y voz
     (ejercicios con IA, mensajes motivacionales, dictado detallado), que se
     guardan al marcarlas.
-  - *Ejercicios*: lista de ejercicios con «Nuevo», «Generar con IA»,
+  - *Ejercicios*: lista de ejercicios con «Nuevo» (a mano o con IA),
     «Modificar», «Eliminar», «Importar» y «Exportar»; indica si la IA está
     disponible y por qué no. Todos los ejercicios de la lista se gestionan
     igual, vengan con la aplicación o los haya creado el profesor. Los

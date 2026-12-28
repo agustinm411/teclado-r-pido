@@ -421,11 +421,11 @@ a mano:
 
 ### Crear un ejercicio con IA para tu lista
 
-1. En la pestaña **Ejercicios**, pulsa **Generar con IA**.
-2. Escribe en **Instrucciones** lo que quieres, por ejemplo «solo las letras f y
-   j».
-3. Escribe el **Nombre** y elige el **Nivel**. El **Tema** es opcional.
-4. En esa misma ventana, pulsa **Generar con IA** y espera.
+1. En la pestaña **Ejercicios**, pulsa **Nuevo**.
+2. Escribe el **Nombre** y elige el **Nivel**.
+3. Escribe en **Instrucciones** lo que quieres, por ejemplo «solo las letras f y
+   j». El **Tema** es opcional.
+4. Pulsa **Generar con IA** y espera.
 5. Revisa el texto y corrígelo si hace falta. Tus instrucciones se sustituyen por
    la explicación que oirá quien practique.
 6. Pulsa **Aceptar**.
