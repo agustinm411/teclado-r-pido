@@ -3,7 +3,7 @@
 Novedades de cada versión, para quien usa Relieve. Las de la última se muestran
 en la aplicación al ofrecer la actualización.
 
-## 2.1.0 — sin publicar
+## 2.1.0 — 28 de diciembre de 2026
 
 ### Agregado
 
