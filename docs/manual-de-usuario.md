@@ -1,6 +1,6 @@
 # Manual de usuario de Relieve
 
-Versión del programa: 2.0.0. Fecha del manual: 28 de diciembre de 2026.
+Versión del programa: 2.1.0. Fecha del manual: 28 de diciembre de 2026.
 
 ## Contenido
 
@@ -53,7 +53,7 @@ Si usarás la IA, ten a mano el **dominio** del servidor (por ejemplo,
 
 Necesitas Windows de 64 bits.
 
-1. Abre el archivo `Relieve-2.0.0-instalador.exe` y acepta el permiso que pide
+1. Abre el archivo `Relieve-2.1.0-instalador.exe` y acepta el permiso que pide
    Windows.
 2. Lee la licencia de uso (GNU GPL versión 2, en inglés), marca **Acepto el
    acuerdo** y pulsa **Siguiente**.
@@ -72,11 +72,12 @@ Relieve**, que abre este manual en el navegador.
 
 ### Instalar en Linux
 
-1. Abre una terminal en la carpeta del código de Relieve.
+1. Extrae el archivo `relieve-2.1.0-linux-x86_64.tar.gz` y abre una terminal en la
+   carpeta que aparece.
 2. Ejecuta el instalador:
 
    ```bash
-   rust/installer/linux/instalar.sh
+   ./instalar.sh
    ```
 
 3. Responde `s` para aceptar la licencia de uso, `l` para leerla completa o `n`
@@ -88,8 +89,8 @@ Resultado: en el menú de aplicaciones aparecen **Relieve** y **Manual de
 Relieve**, que abre este manual en el navegador. Relieve también se abre con la
 orden `relieve`.
 
-Si no hay un programa ya compilado, el instalador lo compila y tarda varios
-minutos. Necesitas además `espeak-ng`, que es la voz. En Debian y Ubuntu se
+Si instalas desde el código fuente, el instalador está en `rust/installer/linux`.
+Compila el programa y tarda varios minutos. Necesitas además `espeak-ng`, que es la voz. En Debian y Ubuntu se
 instala así:
 
 ```bash
@@ -98,7 +99,30 @@ sudo apt install espeak-ng
 
 La opción `--ayuda` del instalador muestra cómo instalar sin preguntas.
 
-### Actualizar o reinstalar
+### Actualizar desde Relieve
+
+Cuando un profesor o un autónomo inicia sesión, Relieve busca una versión nueva,
+una vez al día. Si la hay, la voz dice las novedades. Nunca interrumpe una
+práctica, y los alumnos no reciben el aviso.
+
+1. Pulsa **Actualizar**, o **Más tarde** para que te lo recuerde otro día.
+2. En Windows, acepta el permiso que pide el sistema.
+
+Resultado: Relieve se cierra, se actualiza y se vuelve a abrir. Se conservan tus
+datos y tu configuración.
+
+- Para buscar en cualquier momento, elige **Buscar actualizaciones** en el menú
+  **Ayuda**.
+- Para no recibir avisos, desmarca **Avisar de versiones nuevas** en el mismo menú.
+- En Linux, si Relieve está instalado para todo el equipo, el botón es
+  **Descargar**. Al terminar te da la orden que debe ejecutar quien administra el
+  equipo.
+- Si el botón es **Abrir la página**, descarga el instalador desde esa página y
+  sigue el apartado siguiente.
+
+La búsqueda no envía tu nombre ni tus datos.
+
+### Actualizar a mano o reinstalar
 
 Cierra Relieve y ejecuta el instalador nuevo. Se conservan los usuarios, los
 ejercicios y el progreso. El instalador te propone el tipo de uso, los datos de

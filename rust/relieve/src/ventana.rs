@@ -16,6 +16,7 @@ use relieve_nucleo::modelos::lecciones::{Leccion, ModeloLecciones};
 use relieve_nucleo::modelos::preferencias::{ModeloPreferencias, PreferenciasLocales};
 use relieve_nucleo::modelos::sesiones::ModeloSesiones;
 use relieve_nucleo::modelos::usuarios::{ModeloUsuarios, TipoUsuario, Usuario};
+use relieve_nucleo::servicios::actualizaciones::{Actualizacion, ServicioActualizaciones, VERSION_ACTUAL};
 use relieve_nucleo::servicios::ia::{
     EstadoLicencia, GeneradorIa, ServicioIa, licencia_por_defecto, normalizar_licencia, nuevo_id_equipo,
 };
@@ -25,9 +26,10 @@ use relieve_nucleo::servicios::voz::{
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::etiquetar;
+use crate::actualizacion;
 use crate::alumno::{AccionesAlumno, VistaAlumno};
 use crate::interfaz::{
-    Dialogo, Icono, avisar, diferir, en_segundo_plano, mensaje_error, pedir_opcion, pedir_texto, texto, vertical,
+    Dialogo, Icono, avisar, diferir, en_segundo_plano, hay_dialogo, mensaje_error, pedir_opcion, pedir_texto, texto, vertical,
 };
 use crate::login::VistaLogin;
 use crate::cuentas::{cambiar_contrasena, crear_codigo};
@@ -41,6 +43,8 @@ const MENU_AHORRO: i32 = ID_HIGHEST + 4;
 const MENU_CONTRASENA: i32 = ID_HIGHEST + 5;
 const MENU_CODIGO: i32 = ID_HIGHEST + 6;
 const MENU_MANUAL: i32 = ID_HIGHEST + 7;
+const MENU_ACTUALIZAR: i32 = ID_HIGHEST + 8;
+const MENU_AVISAR: i32 = ID_HIGHEST + 9;
 
 /// Preferencias que se guardan en este equipo y no en la base de datos: en uso
 /// institucional la base la comparten todos los ordenadores del aula.
@@ -62,6 +66,10 @@ pub struct Ventana {
     usuario: RefCell<Option<Usuario>>,
     /// El aviso de caducidad de la licencia se da una vez por arranque.
     caducidad_avisada: Cell<bool>,
+    actualizaciones: Arc<ServicioActualizaciones>,
+    /// Versión nueva que se ofrecerá cuando no interrumpa.
+    por_ofrecer: RefCell<Option<Actualizacion>>,
+    practicando: Cell<bool>,
 }
 
 impl Ventana {
@@ -123,6 +131,9 @@ impl Ventana {
             panel: Cell::new(None),
             usuario: RefCell::default(),
             caducidad_avisada: Cell::new(false),
+            actualizaciones: Arc::default(),
+            por_ofrecer: RefCell::default(),
+            practicando: Cell::new(false),
         });
         ventana.crear_menu();
         // Pulsar Control calla la voz en cualquier pantalla. `char_hook` sube
@@ -170,9 +181,19 @@ impl Ventana {
             .build();
         let ayuda = Menu::builder()
             .append_item(MENU_MANUAL, "&Manual de usuario", "Abrir el manual de usuario en el navegador")
+            .append_separator()
+            .append_item(MENU_ACTUALIZAR, "&Buscar actualizaciones…", "Comprobar si hay una versión nueva de Relieve")
+            .append_check_item(
+                MENU_AVISAR,
+                "&Avisar de versiones nuevas",
+                "Buscar una versión nueva una vez al día, al iniciar sesión",
+            )
             .build();
         self.marco.set_menu_bar(MenuBar::builder().append(menu, "&Opciones").append(ayuda, "Ay&uda").build());
-        self.en_menu(|barra| barra.check_item(MENU_AHORRO, self.ia.ahorro_activo()));
+        self.en_menu(|barra| {
+            barra.check_item(MENU_AHORRO, self.ia.ahorro_activo());
+            barra.check_item(MENU_AVISAR, self.avisa_de_versiones());
+        });
         let ventana = self.clone();
         self.marco.on_menu(move |e| match e.get_id() {
             MENU_VOZ => ventana.cambiar_voz(),
@@ -182,6 +203,8 @@ impl Ventana {
             MENU_CONTRASENA => ventana.con_cuenta(cambiar_contrasena),
             MENU_CODIGO => ventana.con_cuenta(crear_codigo),
             MENU_MANUAL => ventana.abrir_manual(),
+            MENU_ACTUALIZAR => ventana.buscar_actualizaciones(),
+            MENU_AVISAR => ventana.cambiar_aviso_de_versiones(),
             _ => {}
         });
     }
@@ -201,8 +224,9 @@ impl Ventana {
     fn fijar_usuario(&self, usuario: Option<Usuario>) {
         self.usuario.replace(usuario);
         self.en_menu(|barra| {
-            // La contraseña del alumno, como la licencia, es cosa de su profesor.
-            for id in [MENU_LICENCIA, MENU_CONTRASENA, MENU_CODIGO] {
+            // La contraseña del alumno, la licencia y las actualizaciones son
+            // cosa de su profesor.
+            for id in [MENU_LICENCIA, MENU_CONTRASENA, MENU_CODIGO, MENU_ACTUALIZAR, MENU_AVISAR] {
                 barra.enable_item(id, self.puede_gestionar_licencia());
             }
         });
@@ -429,6 +453,88 @@ impl Ventana {
         avisar(&self.marco, mensaje, "Licencia de Relieve", icono);
     }
 
+    // --- actualizaciones --------------------------------------------------------------
+
+    fn avisa_de_versiones(&self) -> bool {
+        self.locales.obtener("actualizaciones_avisar").is_none_or(|v| v == "1")
+    }
+
+    fn cambiar_aviso_de_versiones(&self) {
+        let activo = !self.avisa_de_versiones();
+        self.locales.establecer("actualizaciones_avisar", if activo { "1" } else { "0" });
+        self.en_menu(|barra| barra.check_item(MENU_AVISAR, activo));
+        self.voz.decir(if activo {
+            "Relieve te avisará cuando haya una versión nueva."
+        } else {
+            "Relieve no buscará versiones nuevas. Puedes buscarlas en el menú Ayuda."
+        });
+    }
+
+    /// Búsqueda pedida desde el menú: siempre dice el resultado.
+    fn buscar_actualizaciones(self: &Rc<Self>) {
+        self.voz.decir("Buscando actualizaciones.");
+        self.consultar_version(|ventana, version| match version {
+            Ok(Some(nueva)) => {
+                ventana.por_ofrecer.replace(Some(nueva));
+                ventana.mostrar_actualizacion();
+            }
+            Ok(None) => {
+                let mensaje = format!("Tienes la última versión de Relieve, la {VERSION_ACTUAL}.");
+                actualizacion::anunciar(&ventana.marco, &ventana.voz, &mensaje, Icono::Informacion);
+            }
+            Err(e) => actualizacion::anunciar(&ventana.marco, &ventana.voz, &e.to_string(), Icono::Aviso),
+        });
+    }
+
+    /// Búsqueda diaria al entrar quien puede actualizar. Los fallos se callan:
+    /// un aula sin Internet no debe oírlos cada día.
+    fn buscar_version_del_dia(self: &Rc<Self>) {
+        let consultada = self.locales.obtener("actualizaciones_dia");
+        if !self.puede_gestionar_licencia() || !self.avisa_de_versiones() || consultada == Some(dia_actual()) {
+            return;
+        }
+        self.consultar_version(|ventana, version| {
+            let Ok(version) = version else { return };
+            if version.is_none() {
+                ventana.locales.establecer("actualizaciones_dia", &dia_actual());
+            }
+            ventana.por_ofrecer.replace(version);
+            ventana.ofrecer_actualizacion();
+        });
+    }
+
+    fn consultar_version(
+        self: &Rc<Self>,
+        al_terminar: impl FnOnce(&Self, Resultado<Option<Actualizacion>>) + 'static,
+    ) {
+        let servicio = self.actualizaciones.clone();
+        let ventana = self.clone();
+        en_segundo_plano(
+            move || servicio.buscar(),
+            move |version| {
+                if ventana.marco.is_valid() {
+                    al_terminar(&ventana, version);
+                }
+            },
+        );
+    }
+
+    /// Ofrece la versión encontrada en la búsqueda diaria si no interrumpe una práctica ni otro
+    /// diálogo. Si interrumpe, queda para la próxima vez que se vuelva al panel.
+    fn ofrecer_actualizacion(&self) {
+        if !self.practicando.get() && !hay_dialogo() && self.puede_gestionar_licencia() {
+            self.mostrar_actualizacion();
+        }
+    }
+
+    fn mostrar_actualizacion(&self) {
+        let Some(nueva) = self.por_ofrecer.take() else { return };
+        self.locales.establecer("actualizaciones_dia", &dia_actual());
+        if actualizacion::ofrecer(&self.marco, &self.voz, &self.actualizaciones, &nueva) {
+            self.marco.close(true);
+        }
+    }
+
     // --- navegación ------------------------------------------------------------------
 
     fn reemplazar(&self, panel: Panel, enfocar: impl FnOnce() + 'static) {
@@ -450,6 +556,7 @@ impl Ventana {
         // Sin sesión no hay licencia: la del siguiente usuario se fija al entrar.
         self.ia.establecer_licencia(None, None);
         self.fijar_usuario(None);
+        self.practicando.set(false);
         let ventana = self.clone();
         let vista = VistaLogin::nueva(&self.marco, self.auth.clone(), self.voz.clone(), move |usuario| {
             ventana.iniciar_sesion(usuario);
@@ -506,7 +613,14 @@ impl Ventana {
             let vista = VistaAlumno::nueva(&self.marco, controlador, self.voz.clone(), acciones);
             self.reemplazar(vista.panel, move || vista.enfocar());
         }
+        self.practicando.set(false);
         self.avisar_caducidad();
+        if self.por_ofrecer.borrow().is_some() {
+            let ventana = self.clone();
+            diferir(move || ventana.ofrecer_actualizacion());
+        } else {
+            self.buscar_version_del_dia();
+        }
         Ok(())
     }
 
@@ -550,6 +664,7 @@ impl Ventana {
         };
         let vista =
             VistaPractica::nueva(&self.marco, controlador, pantalla, al_ajustar, move || ventana.tras_practica());
+        self.practicando.set(true);
         self.reemplazar(vista.panel, move || vista.enfocar());
         Ok(())
     }
@@ -567,6 +682,12 @@ impl Ventana {
             }
         }
     }
+}
+
+/// Día en curso, para buscar versiones nuevas una vez al día.
+fn dia_actual() -> String {
+    let segundos = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_secs());
+    (segundos / 86_400).to_string()
 }
 
 /// Identificador de esta instalación ante el servidor de IA. Vive en la base de

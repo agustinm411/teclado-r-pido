@@ -1,0 +1,90 @@
+name: Publicar versión
+
+# Compila los instaladores, firma la actualización y los publica en Releases.
+# Se ejecuta con el botón «Run workflow», en la rama main, o al subir una
+# etiqueta como v2.1.0. Los pasos están en docs/publicar.md.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  comprobar:
+    name: Todo listo para publicar
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          CLAVE: ${{ secrets.RELIEVE_CLAVE_FIRMA }}
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ github.event.repository.default_branch }}
+        run: |
+          fallo() { echo "::error::$1"; exit 1; }
+          V=$(rust/installer/publicar.py version)
+          case "$GITHUB_REF" in
+            "refs/tags/v$V" | "refs/heads/$RAMA") ;;
+            *) fallo "Se publica desde la rama $RAMA o con la etiqueta v$V, que es la versión de rust/Cargo.toml." ;;
+          esac
+          rust/installer/publicar.py novedades
+          [ -n "$CLAVE" ] || fallo "Falta el secreto RELIEVE_CLAVE_FIRMA. Consulta docs/publicar.md."
+          printf '%s\n' "$CLAVE" | openssl pkey -pubout > /tmp/publica.pem || fallo "RELIEVE_CLAVE_FIRMA no es una clave válida."
+          diff --strip-trailing-cr /tmp/publica.pem rust/installer/firma/clave-publica.pem ||
+            fallo "RELIEVE_CLAVE_FIRMA no corresponde a rust/installer/firma/clave-publica.pem."
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            fallo "La versión $V ya está publicada. Sube el número en rust/Cargo.toml."
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: comprobar
+    uses: ./.github/workflows/windows.yml
+
+  linux:
+    needs: comprobar
+    uses: ./.github/workflows/linux.yml
+
+  publicar:
+    needs: [comprobar, windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Firmar y publicar
+        env:
+          CLAVE: ${{ secrets.RELIEVE_CLAVE_FIRMA }}
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.comprobar.outputs.version }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n Relieve-instalador -n Relieve-linux -D descargas
+          mkdir salida
+          find descargas -type f \( -name '*.exe' -o -name '*.tar.gz' \) -exec mv -t salida {} +
+          WINDOWS="salida/Relieve-$V-instalador.exe"
+          LINUX="salida/relieve-$V-linux-x86_64.tar.gz"
+          rust/installer/publicar.py manifiesto "$WINDOWS" "$LINUX" > salida/actualizacion.json
+          umask 077
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/clave.pem"
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/clave.pem" \
+            -in salida/actualizacion.json -out salida/actualizacion.json.sig
+          rm "$RUNNER_TEMP/clave.pem"
+          openssl pkeyutl -verify -rawin -pubin -inkey rust/installer/firma/clave-publica.pem \
+            -in salida/actualizacion.json -sigfile salida/actualizacion.json.sig
+          rust/installer/publicar.py novedades > novedades.md
+          gh release create "v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Relieve $V" --notes-file novedades.md salida/*

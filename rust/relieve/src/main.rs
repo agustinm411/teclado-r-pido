@@ -3,6 +3,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod accesibilidad;
+mod actualizacion;
 mod alumno;
 mod criterios;
 mod cuaderno;
@@ -22,6 +23,11 @@ use relieve_nucleo::modelos::base_datos::{BaseDatos, Opciones};
 static FALLO: AtomicBool = AtomicBool::new(false);
 
 fn main() -> ExitCode {
+    // La actualización de Linux comprueba así que el programa nuevo arranca.
+    if std::env::args().any(|a| a == "--version") {
+        println!("Relieve {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     // Para los instaladores: prueba la conexión sin abrir ventanas.
     if std::env::args().any(|a| a == "--comprobar-bd") {
         return match BaseDatos::abrir(Opciones::default()) {

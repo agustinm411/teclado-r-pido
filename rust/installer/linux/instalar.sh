@@ -19,6 +19,8 @@
 # Para quitar los de IA, indíquelos vacíos: --url-ia "" --licencia ""
 # Otros:                --prefijo DIR        carpeta de instalación
 #                       --programa ARCHIVO   ejecutable ya compilado
+#                       --actualizar         instala esta versión sin preguntas y con la
+#                                            configuración que ya había
 #                       --sin-dependencias   no instalar paquetes del sistema
 #
 # Usa el ejecutable «relieve» que acompañe al instalador o el ya compilado en
@@ -36,6 +38,7 @@ URL_IA_INDICADA=0
 ACEPTA_LICENCIA=0
 PROGRAMA=""
 SIN_DEPENDENCIAS=0
+ACTUALIZAR=0
 INTERACTIVO=1
 
 while [[ $# -gt 0 ]]; do
@@ -51,6 +54,7 @@ while [[ $# -gt 0 ]]; do
         --url-ia) URL_IA="$2"; URL_IA_INDICADA=1; shift 2 ;;
         --aceptar-licencia) ACEPTA_LICENCIA=1; shift ;;
         --programa) PROGRAMA="$2"; shift 2 ;;
+        --actualizar) ACTUALIZAR=1; INTERACTIVO=0; ACEPTA_LICENCIA=1; shift ;;
         --sin-dependencias) SIN_DEPENDENCIAS=1; shift ;;
         --ayuda|-h) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 1 ;;
@@ -130,6 +134,14 @@ anterior() {
 
 MOTOR_ANTERIOR="$(anterior base_de_datos motor)"
 RUTA_SQLITE="$(anterior base_de_datos ruta)"
+if [[ "$ACTUALIZAR" == 1 ]]; then
+    # La licencia de uso ya se aceptó al instalar.
+    case "$MOTOR_ANTERIOR" in
+        sqlite) USO="personal" ;;
+        mariadb) USO="institucional" ;;
+        *) echo "ERROR: no hay ninguna instalación de Relieve en $PREFIJO." >&2; exit 1 ;;
+    esac
+fi
 CONTRASENA_ANTERIOR=0
 if [[ "$MOTOR_ANTERIOR" == "mariadb" ]]; then
     # Las opciones indicadas tienen prioridad.

@@ -11,7 +11,11 @@
 
 #define NombreApp "Relieve Mecanografía"
 #define NombreCorto "Relieve"
-#define Version "2.0.0"
+; La misma versión que el programa.
+#define Version ReadIni(AddBackslash(SourcePath) + "..\..\Cargo.toml", "workspace.package", "version")
+#if Version == ""
+  #error No se pudo leer la version de Cargo.toml
+#endif
 
 [Setup]
 ; No cambiar: con otro identificador, una versión nueva no reconocería ni
@@ -48,6 +52,10 @@ Name: "{autodesktop}\{#NombreApp}"; Filename: "{app}\{#NombreCorto}.exe"; Tasks:
 [Tasks]
 Name: "iconoescritorio"; Description: "Crear un icono en el escritorio"; GroupDescription: "Iconos adicionales:"
 
+[Run]
+; Al actualizar desde la aplicación, la vuelve a abrir sin permisos de administrador.
+Filename: "{app}\{#NombreCorto}.exe"; Flags: nowait runasoriginaluser; Check: HayQueRelanzar
+
 [Code]
 function MultiByteToWideChar(CodePage: LongWord; Flags: LongWord;
   const Origen: AnsiString; LargoOrigen: Integer; Destino: String;
@@ -61,6 +69,11 @@ var
   PaginaLicencia: TInputQueryWizardPage;
   { Valores de una instalación anterior y carpeta de la que se leyeron. }
   CarpetaLeida, UrlAnterior, RutaSqlite: String;
+
+function HayQueRelanzar: Boolean;
+begin
+  Result := ExpandConstant('{param:RELANZAR|0}') = '1';
+end;
 
 procedure InitializeWizard;
 begin

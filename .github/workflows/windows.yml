@@ -5,8 +5,10 @@ name: Relieve para Windows
 
 on:
   push:
-    paths: ["rust/**", "docs/**", ".github/workflows/windows.yml"]
+    branches: ["**"]  # las etiquetas las compila publicar.yml
+    paths: ["rust/**", "docs/**", "CHANGELOG.md", ".github/workflows/windows.yml"]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -98,6 +100,19 @@ jobs:
           $config
           foreach ($l in $bd) { if ($config -cnotcontains $l) { throw "Falta «$l»" } }
           if (-not (Test-Path "$dir\config.ini.anterior")) { throw 'Falta la copia de config.ini' }
+          if (Get-Process Relieve -ErrorAction Ignore) { throw 'Abrió la aplicación sin pedirlo' }
+          # Con las opciones de la actualización: cierra la aplicación abierta y la vuelve a abrir.
+          Set-Content "$dir\config.ini" '[base_de_datos]','motor = sqlite' -Encoding utf8
+          $vieja = Start-Process "$dir\Relieve.exe" -PassThru
+          Start-Sleep 10
+          $p = Start-Process $inst '/SILENT','/NORESTART','/CLOSEAPPLICATIONS','/RELANZAR=1' -Wait:$false -PassThru
+          if (-not $p.WaitForExit(120000) -or $p.ExitCode) { throw "La actualización falló: $($p.ExitCode)" }
+          Start-Sleep 10
+          if (-not $vieja.HasExited) { throw 'No cerró la aplicación abierta' }
+          $nueva = Get-Process Relieve -ErrorAction Ignore
+          if (-not $nueva -or $nueva.Path -ne "$dir\Relieve.exe") { throw 'No volvió a abrir la aplicación' }
+          $nueva | Stop-Process -Force
+          $nueva.WaitForExit()
           $p = Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($p.ExitCode) { throw "El desinstalador terminó con $($p.ExitCode)" }
 

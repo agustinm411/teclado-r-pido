@@ -1514,7 +1514,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "relieve"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "embed-manifest",
  "relieve-nucleo",
@@ -1523,14 +1523,16 @@ dependencies = [
 
 [[package]]
 name = "relieve-nucleo"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "getrandom 0.3.4",
  "hex",
  "mysql",
  "parking_lot",
  "pbkdf2",
+ "ring",
  "rusqlite",
  "serde_json",
  "sha2 0.10.9",
@@ -1544,7 +1546,7 @@ dependencies = [
 
 [[package]]
 name = "relieve-servidor"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "axum",
  "chrono",
