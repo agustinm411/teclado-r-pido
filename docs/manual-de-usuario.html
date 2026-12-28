@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de usuario de Relieve</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1.125rem/1.6 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem; }
+h1, h2, h3 { line-height: 1.25; }
+h2 { margin-top: 2.5rem; }
+li { margin: 0.3rem 0; }
+code { font-size: 1em; overflow-wrap: anywhere; }
+pre { overflow-x: auto; padding: 1rem; border: 1px solid; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid; padding: 0.4rem 0.6rem; text-align: left; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="manual-de-usuario-de-relieve">Manual de usuario de Relieve</h1>
+<p>Versión del programa: 2.0.0. Fecha del manual: 28 de diciembre de 2026.</p>
+<h2 id="contenido">Contenido</h2>
+<ol>
+<li><a href="#1-qué-es-relieve">Qué es Relieve</a></li>
+<li><a href="#2-instalar-relieve">Instalar Relieve</a></li>
+<li><a href="#3-primeros-pasos">Primeros pasos</a></li>
+<li><a href="#4-practicar">Practicar</a></li>
+<li><a href="#5-tareas-del-profesor">Tareas del profesor</a></li>
+<li><a href="#6-tareas-del-usuario-autónomo">Tareas del usuario autónomo</a></li>
+<li><a href="#7-crear-y-compartir-ejercicios">Crear y compartir ejercicios</a></li>
+<li><a href="#8-usar-la-inteligencia-artificial">Usar la inteligencia artificial</a></li>
+<li><a href="#9-ajustar-la-voz">Ajustar la voz</a></li>
+<li><a href="#10-atajos-de-teclado-y-lector-de-pantalla">Atajos de teclado y lector de pantalla</a></li>
+<li><a href="#11-respaldar-tus-datos">Respaldar tus datos</a></li>
+<li><a href="#12-solución-de-problemas">Solución de problemas</a></li>
+<li><a href="#13-glosario">Glosario</a></li>
+<li><a href="#14-soporte">Soporte</a></li>
+</ol>
+<h2 id="1-qué-es-relieve">1. Qué es Relieve</h2>
+<p>Relieve enseña a escribir en el teclado sin mirar. Una voz te dicta lo que
+debes escribir y te avisa al momento si te equivocas. Está pensado para personas
+ciegas o con baja visión, y todo se puede hacer con el teclado.</p>
+<p>Hay tres tipos de usuario:</p>
+<ul>
+<li><strong>Profesor</strong>: crea alumnos, prepara ejercicios y decide cómo se aprueban.</li>
+<li><strong>Alumno</strong>: practica las lecciones que su profesor le habilita.</li>
+<li><strong>Autónomo</strong>: aprende por su cuenta y es su propio profesor. Solo existe en
+las instalaciones de uso personal.</li>
+</ul>
+<p>La inteligencia artificial (IA) es <strong>opcional</strong>. Sin ella puedes practicar y
+crear ejercicios con normalidad.</p>
+<h2 id="2-instalar-relieve">2. Instalar Relieve</h2>
+<h3 id="antes-de-empezar">Antes de empezar</h3>
+<p>Decide el tipo de uso:</p>
+<ul>
+<li><strong>Personal</strong>: un solo equipo. Los datos se guardan en ese equipo.</li>
+<li><strong>Institucional</strong>: un aula o una red. Los datos se guardan en un servidor
+MariaDB compartido. Pide a quien administra el servidor su dirección, puerto,
+usuario, contraseña y nombre de la base de datos.</li>
+</ul>
+<p>Si usarás la IA, ten a mano el <strong>dominio</strong> del servidor (por ejemplo,
+<code>ia.su-dominio.com</code>) y la <strong>licencia de IA</strong>, que empieza por <code>REL-</code>.</p>
+<h3 id="instalar-en-windows">Instalar en Windows</h3>
+<p>Necesitas Windows de 64 bits.</p>
+<ol>
+<li>Abre el archivo <code>Relieve-2.0.0-instalador.exe</code> y acepta el permiso que pide
+Windows.</li>
+<li>Lee la licencia de uso (GNU GPL versión 2, en inglés), marca <strong>Acepto el
+acuerdo</strong> y pulsa <strong>Siguiente</strong>.</li>
+<li>Confirma la carpeta de instalación y pulsa <strong>Siguiente</strong>.</li>
+<li>Elige <strong>Personal</strong> o <strong>Institucional</strong> y pulsa <strong>Siguiente</strong>.</li>
+<li>Si elegiste Institucional, escribe los datos del servidor MariaDB.</li>
+<li>Escribe el dominio del servidor de IA. <strong>Si no usarás la IA, deja el campo en
+blanco.</strong></li>
+<li>Si escribiste un dominio, escribe la licencia de IA. Puedes dejarla en blanco
+e introducirla después.</li>
+<li>Decide si quieres un icono en el escritorio, pulsa <strong>Siguiente</strong> y después
+<strong>Instalar</strong>.</li>
+</ol>
+<p>Resultado: en el menú Inicio aparecen <strong>Relieve Mecanografía</strong> y <strong>Manual de
+Relieve</strong>, que abre este manual en el navegador.</p>
+<h3 id="instalar-en-linux">Instalar en Linux</h3>
+<ol>
+<li>
+<p>Abre una terminal en la carpeta del código de Relieve.</p>
+</li>
+<li>
+<p>Ejecuta el instalador:</p>
+<pre><code class="language-bash">rust/installer/linux/instalar.sh
+</code></pre>
+</li>
+<li>
+<p>Responde <code>s</code> para aceptar la licencia de uso, <code>l</code> para leerla completa o <code>n</code>
+para cancelar.</p>
+</li>
+<li>
+<p>Responde a las preguntas sobre el tipo de uso y el dominio de IA. Deja el
+dominio en blanco si no usarás la IA.</p>
+</li>
+</ol>
+<p>Resultado: en el menú de aplicaciones aparecen <strong>Relieve</strong> y <strong>Manual de
+Relieve</strong>, que abre este manual en el navegador. Relieve también se abre con la
+orden <code>relieve</code>.</p>
+<p>Si no hay un programa ya compilado, el instalador lo compila y tarda varios
+minutos. Necesitas además <code>espeak-ng</code>, que es la voz. En Debian y Ubuntu se
+instala así:</p>
+<pre><code class="language-bash">sudo apt install espeak-ng
+</code></pre>
+<p>La opción <code>--ayuda</code> del instalador muestra cómo instalar sin preguntas.</p>
+<h3 id="actualizar-o-reinstalar">Actualizar o reinstalar</h3>
+<p>Cierra Relieve y ejecuta el instalador nuevo. Se conservan los usuarios, los
+ejercicios y el progreso, y el instalador te propone el dominio y la licencia de
+IA que ya tenías.</p>
+<p>El tipo de uso y los datos de MariaDB <strong>no</strong> se recuerdan: vuelve a indicarlos.
+Si te equivocas de tipo de uso, no verás tus usuarios. No se han borrado:
+reinstala con el tipo correcto.</p>
+<h2 id="3-primeros-pasos">3. Primeros pasos</h2>
+<p>Al abrir Relieve, el foco está en el campo <strong>Nombre</strong>. Con Tab pasas de un campo
+a otro.</p>
+<h3 id="crear-tu-cuenta">Crear tu cuenta</h3>
+<p>Los alumnos no crean su cuenta: se la da su profesor.</p>
+<ol>
+<li>Escribe tu nombre de usuario en <strong>Nombre</strong>.</li>
+<li>Escribe una contraseña de al menos 6 caracteres en <strong>Contraseña</strong>.</li>
+<li>Pulsa <strong>Crear perfil autónomo</strong> o <strong>Crear cuenta de profesor</strong>.</li>
+<li>Cierra el aviso con Enter.</li>
+</ol>
+<p>Resultado: entras directamente en tu cuenta.</p>
+<p>Si ya existe un profesor, Relieve pide el nombre y la contraseña de un profesor
+registrado para autorizar la cuenta nueva. Así un alumno no puede darse de alta
+como profesor.</p>
+<p><strong>Guarda bien tu contraseña.</strong> El profesor puede cambiar la de sus alumnos, pero
+la aplicación no permite recuperar la de un profesor o un autónomo.</p>
+<h3 id="iniciar-y-cerrar-sesión">Iniciar y cerrar sesión</h3>
+<ol>
+<li>Escribe tu nombre y tu contraseña.</li>
+<li>Pulsa Enter o el botón <strong>Iniciar sesión</strong>.</li>
+</ol>
+<p>Para salir de tu cuenta, pulsa <strong>Cerrar sesión</strong>.</p>
+<h2 id="4-practicar">4. Practicar</h2>
+<h3 id="hacer-una-lección">Hacer una lección</h3>
+<ol>
+<li>En la lista de lecciones, elige una con las flechas. El usuario autónomo la
+encuentra en la pestaña <strong>Practicar</strong>.</li>
+<li>Pulsa Enter o el botón <strong>Practicar</strong>.</li>
+<li>Escucha las instrucciones y escribe lo que dicta la voz.</li>
+<li>Sigue hasta el final del texto.</li>
+</ol>
+<p>Resultado: la voz dice si aprobaste, tus palabras por minuto y tu precisión.
+Después vuelves a la lista. El resultado queda guardado.</p>
+<p>Ten en cuenta:</p>
+<ul>
+<li>Si te equivocas, la voz dice «Error. Esperado» y el carácter correcto. No hay
+que borrar nada: escribe el carácter correcto y continúa.</li>
+<li>Los espacios también se escriben.</li>
+<li>El tiempo empieza a contar con la primera tecla, no mientras escuchas.</li>
+<li>Pegar texto no sirve: Relieve lo descarta.</li>
+<li>Si sales antes de terminar, ese intento no se guarda.</li>
+</ul>
+<h3 id="pedir-ayuda-durante-la-práctica">Pedir ayuda durante la práctica</h3>
+<ul>
+<li><strong>F1</strong> repite lo que falta por escribir.</li>
+<li><strong>F2</strong> dice el siguiente carácter.</li>
+<li><strong>F3</strong> lee la palabra que estás escribiendo.</li>
+<li><strong>Control</strong> calla la voz.</li>
+<li><strong>Escape</strong> sale de la práctica.</li>
+</ul>
+<h3 id="ajustar-la-pantalla">Ajustar la pantalla</h3>
+<p>Durante la práctica puedes cambiar la letra y los colores:</p>
+<ul>
+<li><strong>Ctrl y más</strong> aumenta la letra, y <strong>Ctrl y menos</strong> la reduce.</li>
+<li><strong>Ctrl+H</strong> activa o quita el alto contraste, con letra amarilla sobre fondo
+negro.</li>
+</ul>
+<p>Estos cambios duran solo esa práctica.</p>
+<h3 id="entender-el-resultado">Entender el resultado</h3>
+<ul>
+<li><strong>Palabras por minuto (PPM)</strong>: la velocidad. Cada 5 caracteres correctos
+cuentan como una palabra.</li>
+<li><strong>Precisión</strong>: el porcentaje de pulsaciones correctas.</li>
+</ul>
+<p>Para aprobar hay que alcanzar los mínimos de la lección. Si no se cambian, son
+15 palabras por minuto y 85 % de precisión. Cuando la voz dicta tecla por tecla,
+solo cuenta la precisión.</p>
+<p>Una lección puede exigir varias aprobaciones seguidas. También tiene un máximo de
+intentos fallidos seguidos, 5 si no se cambia. Si un alumno los agota, la lección
+se bloquea hasta que su profesor la habilite de nuevo. Al autónomo no se le
+bloquea.</p>
+<h3 id="ver-tu-progreso">Ver tu progreso</h3>
+<p>Pulsa <strong>Ver mi progreso</strong>. Se muestran tus últimas 10 prácticas con fecha,
+velocidad, precisión y resultado.</p>
+<h2 id="5-tareas-del-profesor">5. Tareas del profesor</h2>
+<p>El panel del profesor tiene tres pestañas: <strong>Alumnos</strong>, <strong>Configuración del
+alumno</strong> y <strong>Ejercicios</strong>. Cambia de una a otra con Ctrl+Tab, o con Ctrl+1,
+Ctrl+2 y Ctrl+3.</p>
+<h3 id="crear-un-alumno">Crear un alumno</h3>
+<ol>
+<li>En la pestaña <strong>Alumnos</strong>, pulsa <strong>Crear alumno</strong>.</li>
+<li>Escribe el nombre y una contraseña de al menos 4 caracteres.</li>
+<li>Elige el <strong>Nivel inicial</strong>. Las lecciones de niveles inferiores quedan
+deshabilitadas; puedes habilitarlas después.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+</ol>
+<p>Resultado: el alumno aparece en la lista. Dale su nombre de usuario y su
+contraseña.</p>
+<h3 id="cambiar-la-contraseña-de-un-alumno">Cambiar la contraseña de un alumno</h3>
+<ol>
+<li>En la pestaña <strong>Alumnos</strong>, elige al alumno.</li>
+<li>Pulsa <strong>Restablecer contraseña</strong>.</li>
+<li>Escribe la nueva y acepta. La contraseña queda a la vista mientras la
+escribes.</li>
+</ol>
+<h3 id="ver-el-progreso-de-un-alumno">Ver el progreso de un alumno</h3>
+<p>Elige al alumno en la pestaña <strong>Alumnos</strong> y pulsa <strong>Ver historial</strong>. Se muestran
+sus últimas 10 prácticas.</p>
+<h3 id="eliminar-un-alumno">Eliminar un alumno</h3>
+<ol>
+<li>Elige al alumno en la pestaña <strong>Alumnos</strong>.</li>
+<li>Pulsa <strong>Eliminar alumno</strong> y confirma.</li>
+</ol>
+<p><strong>Advertencia:</strong> no se puede deshacer.</p>
+<h3 id="definir-cómo-se-aprueba-una-lección">Definir cómo se aprueba una lección</h3>
+<ol>
+<li>En la pestaña <strong>Alumnos</strong>, elige al alumno y pulsa <strong>Configurar alumno</strong>.</li>
+<li>En <strong>Lección</strong>, elige la lección.</li>
+<li>Cambia los valores que necesites:
+<ul>
+<li><strong>Palabras por minuto mínimas</strong>: de 0 a 200. Con 0 no se exige velocidad.</li>
+<li><strong>Precisión mínima (porcentaje)</strong>: de 0 a 100.</li>
+<li><strong>Aprobaciones requeridas</strong>: de 1 a 10, seguidas.</li>
+<li><strong>Intentos máximos</strong>: de 1 a 20.</li>
+<li><strong>Avance automático a la siguiente lección</strong>: al superar la lección, se
+habilita la siguiente si estaba deshabilitada.</li>
+</ul>
+</li>
+<li>Pulsa <strong>Guardar</strong>, o <strong>Aplicar a todas las lecciones</strong> para usar los mismos
+valores en todas.</li>
+</ol>
+<p>Estos valores no se guardan hasta que pulsas uno de esos botones.</p>
+<h3 id="habilitar-o-bloquear-lecciones">Habilitar o bloquear lecciones</h3>
+<ol>
+<li>En la pestaña <strong>Configuración del alumno</strong>, elige al alumno.</li>
+<li>Ve a la lista <strong>Lecciones habilitadas</strong>.</li>
+<li>Elige una lección con las flechas y pulsa Espacio para marcarla o desmarcarla.</li>
+</ol>
+<p>El cambio se guarda al momento. El alumno solo ve las lecciones marcadas. Así se
+desbloquea también una lección con los intentos agotados.</p>
+<h3 id="activar-opciones-para-un-alumno">Activar opciones para un alumno</h3>
+<p>En la pestaña <strong>Configuración del alumno</strong> hay tres casillas. Se guardan al
+marcarlas:</p>
+<ul>
+<li><strong>Permitir ejercicios con IA</strong>: el alumno puede crear ejercicios con IA, con
+cargo a tu cuota.</li>
+<li><strong>Mensajes motivacionales con IA</strong>: la voz lee un mensaje de ánimo al terminar
+cada práctica. También gasta tu cuota.</li>
+<li><strong>Dictado detallado</strong>: la voz indica mayúsculas, tildes, signos y saltos de
+línea. No necesita IA.</li>
+</ul>
+<p>Con el dictado detallado, «¿Cómo estás?» se dicta como «abre interrogación,
+Cómo: c mayúscula, o con tilde, estás: a con tilde, cierra interrogación».</p>
+<h2 id="6-tareas-del-usuario-autónomo">6. Tareas del usuario autónomo</h2>
+<p>El panel del autónomo tiene tres pestañas:</p>
+<ul>
+<li><strong>Practicar</strong>: tus lecciones, el botón <strong>Ejercicio con IA</strong> (solo si la IA está
+disponible) y <strong>Ver mi progreso</strong>.</li>
+<li><strong>Configuración</strong>: tus criterios de aprobación, las lecciones habilitadas, los
+mensajes motivacionales y el dictado detallado. Funciona como se explica en
+<a href="#5-tareas-del-profesor">Tareas del profesor</a>, pero para ti.</li>
+<li><strong>Ejercicios</strong>: tus ejercicios. Se explica en la sección siguiente.</li>
+</ul>
+<h2 id="7-crear-y-compartir-ejercicios">7. Crear y compartir ejercicios</h2>
+<p>El profesor y el autónomo gestionan los ejercicios en la pestaña <strong>Ejercicios</strong>.
+Relieve ya trae 9, repartidos en 6 niveles.</p>
+<h3 id="crear-un-ejercicio-sin-ia">Crear un ejercicio sin IA</h3>
+<ol>
+<li>En la pestaña <strong>Ejercicios</strong>, pulsa <strong>Nuevo</strong>.</li>
+<li>Escribe el <strong>Nombre</strong>.</li>
+<li>Elige el <strong>Nivel</strong>. Con el nivel siguiente al más alto creas un nivel nuevo.</li>
+<li>Si quieres, escribe una <strong>Descripción</strong>.</li>
+<li>En <strong>Texto que se escribirá al practicar</strong>, escribe el contenido.</li>
+<li>Si quieres, escribe las <strong>Instrucciones</strong>. La voz las lee al comenzar la
+práctica.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+</ol>
+<p>Resultado: el ejercicio aparece en la lista. Los alumnos del profesor lo ven si
+su nivel es igual o superior al nivel inicial de cada uno.</p>
+<h3 id="elegir-cómo-se-dicta-un-ejercicio">Elegir cómo se dicta un ejercicio</h3>
+<p>Relieve decide el dictado según el texto del ejercicio. Estas son las reglas, en
+orden:</p>
+<ol>
+<li><strong>Frase por frase</strong>, si el nombre o la descripción contienen «frase»,
+«cuento», «texto», «examen» o «velocidad».</li>
+<li><strong>Palabra por palabra</strong>, si contienen «palabra».</li>
+<li><strong>Frase por frase</strong>, si el contenido tiene frases acabadas en punto,
+interrogación o exclamación.</li>
+<li><strong>Tecla por tecla</strong>, en los demás casos.</li>
+</ol>
+<p>Por ejemplo, para dictar «casa mesa silla» por palabras, llama al ejercicio
+«Palabras de la casa».</p>
+<h3 id="modificar-o-eliminar-un-ejercicio">Modificar o eliminar un ejercicio</h3>
+<ol>
+<li>Elige el ejercicio en la lista.</li>
+<li>Pulsa <strong>Modificar</strong> o <strong>Eliminar</strong>.</li>
+</ol>
+<p><strong>Advertencias:</strong></p>
+<ul>
+<li>Al eliminar un ejercicio se borra también el historial de quienes lo
+practicaron. No se puede deshacer.</li>
+<li>Los ejercicios que trae Relieve son comunes a toda la instalación. Si los
+cambias o eliminas, afectas también a los demás profesores y a sus alumnos.</li>
+</ul>
+<h3 id="exportar-ejercicios">Exportar ejercicios</h3>
+<p>Sirve para llevarlos a otro equipo o dárselos a otro profesor.</p>
+<ol>
+<li>En la pestaña <strong>Ejercicios</strong>, elige un ejercicio si solo quieres ese.</li>
+<li>Pulsa <strong>Exportar</strong>.</li>
+<li>Elige <strong>Solo el seleccionado</strong> o <strong>Todos los ejercicios</strong>.</li>
+<li>Elige la carpeta y el nombre del archivo, y guarda.</li>
+</ol>
+<p>Resultado: se crea un archivo <code>.json</code>. No contiene usuarios ni progreso.</p>
+<h3 id="importar-ejercicios">Importar ejercicios</h3>
+<ol>
+<li>En la pestaña <strong>Ejercicios</strong>, pulsa <strong>Importar</strong>.</li>
+<li>Elige el archivo <code>.json</code>.</li>
+</ol>
+<p>Resultado: los ejercicios se añaden a los que ya tienes. Si importas dos veces el
+mismo archivo, quedan repetidos.</p>
+<h3 id="escribir-muchos-ejercicios-en-un-archivo">Escribir muchos ejercicios en un archivo</h3>
+<p>No es necesario editar archivos para usar Relieve. Es una alternativa para crear
+muchos ejercicios de una vez. Escribe un archivo <code>.json</code> con este formato y
+guárdalo en UTF-8:</p>
+<pre><code class="language-json">{
+  &quot;formato&quot;: &quot;relieve-ejercicios&quot;,
+  &quot;version&quot;: 1,
+  &quot;ejercicios&quot;: [
+    {
+      &quot;nivel&quot;: 1,
+      &quot;nombre&quot;: &quot;Letras f y j&quot;,
+      &quot;contenido&quot;: &quot;fff jjj fjf jfj&quot;,
+      &quot;descripcion&quot;: &quot;Dedos índices&quot;,
+      &quot;instrucciones&quot;: &quot;Usa solo los dedos índices.&quot;
+    },
+    {
+      &quot;nivel&quot;: 2,
+      &quot;nombre&quot;: &quot;Palabras de la casa&quot;,
+      &quot;contenido&quot;: &quot;casa mesa silla puerta&quot;
+    }
+  ]
+}
+</code></pre>
+<p>El nivel, el nombre y el contenido son obligatorios. Si algún ejercicio tiene un
+error, no se importa ninguno y Relieve indica cuál es.</p>
+<h2 id="8-usar-la-inteligencia-artificial">8. Usar la inteligencia artificial</h2>
+<p>La IA necesita tres cosas: el dominio del servidor en el equipo, una licencia y
+conexión a Internet. La licencia es del profesor o del autónomo. Los alumnos usan
+la de su profesor sin verla.</p>
+<p>La licencia tiene una cuota mensual de peticiones, un número máximo de equipos y
+una fecha de caducidad. Relieve avisa por voz cuando se acerca la caducidad.</p>
+<h3 id="introducir-la-licencia">Introducir la licencia</h3>
+<ol>
+<li>Inicia sesión como profesor o autónomo.</li>
+<li>Abre el menú <strong>Opciones</strong> y elige <strong>Licencia de Relieve</strong>.</li>
+<li>Escribe la licencia y acepta.</li>
+</ol>
+<p>Resultado: Relieve la comprueba y te dice a nombre de quién está y cuántas
+peticiones te quedan este mes.</p>
+<h3 id="añadir-o-cambiar-el-dominio-después-de-instalar">Añadir o cambiar el dominio después de instalar</h3>
+<p>La forma más sencilla es volver a ejecutar el instalador. También puedes hacerlo
+a mano:</p>
+<ol>
+<li>
+<p>Cierra Relieve.</p>
+</li>
+<li>
+<p>Abre el archivo <code>config.ini</code> de la carpeta de instalación:</p>
+<ul>
+<li>Windows: normalmente <code>C:\Program Files\Relieve\config.ini</code>. Abre el Bloc de
+notas como administrador para poder guardar.</li>
+<li>Linux: <code>~/.local/share/relieve/config.ini</code>, o <code>/opt/relieve/config.ini</code> si
+se instaló como administrador.</li>
+</ul>
+</li>
+<li>
+<p>En la sección <code>[ia]</code>, escribe el dominio en una línea que no empiece por punto
+y coma ni por espacios:</p>
+<pre><code class="language-ini">[ia]
+url = https://ia.su-dominio.com
+</code></pre>
+</li>
+<li>
+<p>Guarda el archivo y abre Relieve.</p>
+</li>
+</ol>
+<h3 id="crear-un-ejercicio-con-ia-para-tu-lista">Crear un ejercicio con IA para tu lista</h3>
+<ol>
+<li>En la pestaña <strong>Ejercicios</strong>, pulsa <strong>Generar con IA</strong>.</li>
+<li>Escribe en <strong>Instrucciones</strong> lo que quieres, por ejemplo «solo las letras f y
+j».</li>
+<li>Escribe el <strong>Nombre</strong> y elige el <strong>Nivel</strong>. El <strong>Tema</strong> es opcional.</li>
+<li>En esa misma ventana, pulsa <strong>Generar con IA</strong> y espera.</li>
+<li>Revisa el texto y corrígelo si hace falta. Tus instrucciones se sustituyen por
+la explicación que oirá quien practique.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+</ol>
+<h3 id="practicar-un-ejercicio-rápido-con-ia">Practicar un ejercicio rápido con IA</h3>
+<ol>
+<li>En la lista de lecciones, pulsa <strong>Ejercicio con IA</strong>. Los alumnos solo ven
+este botón si su profesor lo permite.</li>
+<li>Escribe un tema o deja el campo vacío, y acepta.</li>
+</ol>
+<p>Resultado: comienza la práctica. El ejercicio es de un solo uso y no queda en la
+lista.</p>
+<h3 id="gastar-menos-cuota">Gastar menos cuota</h3>
+<p>En el menú <strong>Opciones</strong>, deja marcado <strong>Ahorro de peticiones de IA</strong>. Relieve
+reutiliza textos ya generados cuando tiene suficientes para la misma petición.</p>
+<h2 id="9-ajustar-la-voz">9. Ajustar la voz</h2>
+<p>Estos ajustes se guardan en cada equipo, no en tu cuenta.</p>
+<h3 id="cambiar-de-voz">Cambiar de voz</h3>
+<ol>
+<li>Pulsa Ctrl+Mayús+V, o elige <strong>Cambiar voz</strong> en el menú <strong>Opciones</strong>.</li>
+<li>Elige una voz con las flechas y acepta.</li>
+</ol>
+<h3 id="cambiar-el-volumen-la-velocidad-y-el-tono">Cambiar el volumen, la velocidad y el tono</h3>
+<ol>
+<li>Pulsa Ctrl+Mayús+A, o elige <strong>Ajustes de voz</strong> en el menú <strong>Opciones</strong>.</li>
+<li>Cambia cada valor con las flechas. Pasa de uno a otro con Tab.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+</ol>
+<h2 id="10-atajos-de-teclado-y-lector-de-pantalla">10. Atajos de teclado y lector de pantalla</h2>
+<table>
+<thead>
+<tr>
+<th scope="col">Atajo</th>
+<th scope="col">Dónde</th>
+<th scope="col">Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control</td>
+<td>En cualquier pantalla</td>
+<td>Calla la voz</td>
+</tr>
+<tr>
+<td>Ctrl+Mayús+V</td>
+<td>En cualquier pantalla</td>
+<td>Cambia de voz</td>
+</tr>
+<tr>
+<td>Ctrl+Mayús+A</td>
+<td>En cualquier pantalla</td>
+<td>Abre los ajustes de voz</td>
+</tr>
+<tr>
+<td>Ctrl+Tab</td>
+<td>Profesor y autónomo</td>
+<td>Pasa a la pestaña siguiente</td>
+</tr>
+<tr>
+<td>Ctrl+Mayús+Tab</td>
+<td>Profesor y autónomo</td>
+<td>Pasa a la pestaña anterior</td>
+</tr>
+<tr>
+<td>Ctrl+1, Ctrl+2, Ctrl+3</td>
+<td>Profesor y autónomo</td>
+<td>Va a esa pestaña</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Lista de lecciones</td>
+<td>Comienza la práctica</td>
+</tr>
+<tr>
+<td>Espacio</td>
+<td>Lecciones habilitadas y casillas</td>
+<td>Marca o desmarca</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>Práctica</td>
+<td>Repite lo pendiente</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Práctica</td>
+<td>Dice el siguiente carácter</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Práctica</td>
+<td>Lee la palabra actual</td>
+</tr>
+<tr>
+<td>Ctrl y más, Ctrl y menos</td>
+<td>Práctica</td>
+<td>Cambia el tamaño de la letra</td>
+</tr>
+<tr>
+<td>Ctrl+H</td>
+<td>Práctica</td>
+<td>Activa o quita el alto contraste</td>
+</tr>
+<tr>
+<td>Escape</td>
+<td>Práctica</td>
+<td>Sale de la práctica</td>
+</tr>
+</tbody>
+</table>
+<p>Relieve usa controles nativos del sistema para que los lean lectores de pantalla
+como NVDA, JAWS, Narrador y Orca. Tiene además voz propia, así que a veces oirás
+las dos. Si se pisan durante la práctica, puedes silenciar la voz de tu lector.
+En NVDA, la tecla NVDA+S cambia el modo de voz.</p>
+<h2 id="11-respaldar-tus-datos">11. Respaldar tus datos</h2>
+<p>En el uso personal, tus usuarios, ejercicios y progreso están en un solo archivo:</p>
+<ul>
+<li>Windows: <code>C:\Users\TuUsuario\.relieve\datos.db</code></li>
+<li>Linux: <code>~/.relieve/datos.db</code></li>
+</ul>
+<p>Para hacer una copia:</p>
+<ol>
+<li>Cierra Relieve.</li>
+<li>Copia la carpeta <code>.relieve</code> completa a otro lugar, como una memoria USB.</li>
+</ol>
+<p>Para recuperarla, cierra Relieve y pon la carpeta copiada en el mismo sitio.
+<strong>Advertencia:</strong> reemplaza los datos actuales.</p>
+<p>En el uso institucional, los datos están en el servidor. La copia la hace quien lo
+administra.</p>
+<h2 id="12-solución-de-problemas">12. Solución de problemas</h2>
+<h3 id="no-se-oye-la-voz">No se oye la voz</h3>
+<ul>
+<li>Revisa el volumen del equipo y el de <strong>Opciones, Ajustes de voz</strong>.</li>
+<li>En Windows, comprueba que haya una voz instalada en la configuración de hora e
+idioma, apartado de voz.</li>
+<li>En Linux, instala <code>espeak-ng</code>.</li>
+</ul>
+<h3 id="dice-credenciales-incorrectas">Dice «Credenciales incorrectas»</h3>
+<p>Revisa el nombre, la contraseña y la tecla Bloq Mayús. Si eres alumno, pide a tu
+profesor que te cambie la contraseña.</p>
+<h3 id="no-aparece-crear-perfil-autónomo">No aparece «Crear perfil autónomo»</h3>
+<p>La instalación es institucional. Pide a tu profesor una cuenta de alumno.</p>
+<h3 id="falta-una-lección-en-la-lista">Falta una lección en la lista</h3>
+<p>Está deshabilitada o agotaste los intentos. El profesor, o tú si eres autónomo,
+puede marcarla en <strong>Lecciones habilitadas</strong>.</p>
+<h3 id="la-ia-no-está-disponible">La IA no está disponible</h3>
+<p>Un profesor o autónomo puede leer el motivo en la pestaña <strong>Ejercicios</strong>:</p>
+<ul>
+<li><strong>«No están configuradas en este equipo»</strong>: falta el dominio. Consulta
+<a href="#añadir-o-cambiar-el-dominio-después-de-instalar">Añadir o cambiar el dominio</a>.</li>
+<li><strong>«Falta la licencia de Relieve»</strong>: introdúcela en el menú <strong>Opciones</strong>.</li>
+</ul>
+<p>Si el error aparece al generar:</p>
+<ul>
+<li><strong>«No se pudo conectar con el servidor»</strong>: revisa tu conexión a Internet y que
+el dominio esté bien escrito.</li>
+<li><strong>Licencia caducada, cuota agotada o demasiados equipos</strong>: contacta con quien
+te entregó la licencia.</li>
+</ul>
+<h3 id="no-conecta-con-la-base-de-datos-institucional">No conecta con la base de datos institucional</h3>
+<p>Comprueba que el equipo esté en la red del aula. Si el problema sigue, pide a
+quien administra el servidor que revise los datos de <code>config.ini</code>.</p>
+<h3 id="el-archivo-de-ejercicios-no-se-importa">El archivo de ejercicios no se importa</h3>
+<p>Lee el mensaje: indica qué ejercicio falla. Si dice que el archivo no es válido,
+compáralo con el <a href="#escribir-muchos-ejercicios-en-un-archivo">formato de ejemplo</a>.
+Lo más frecuente es que falte una coma o unas comillas.</p>
+<h2 id="13-glosario">13. Glosario</h2>
+<ul>
+<li><strong>Cuota</strong>: peticiones de IA que puedes hacer cada mes.</li>
+<li><strong>Dominio</strong>: dirección del servidor de IA, como <code>ia.su-dominio.com</code>.</li>
+<li><strong>Lección o ejercicio</strong>: texto que se practica. Los dos nombres significan lo
+mismo.</li>
+<li><strong>Licencia de IA</strong>: clave que empieza por <code>REL-</code> y activa la IA. Es distinta de
+la licencia de uso del programa, la GNU GPL versión 2.</li>
+<li><strong>Nivel</strong>: grupo de lecciones de dificultad parecida.</li>
+<li><strong>PPM</strong>: palabras por minuto.</li>
+</ul>
+<h2 id="14-soporte">14. Soporte</h2>
+<ul>
+<li>Problemas con la licencia de IA o su dominio: contacta con quien te los
+entregó.</li>
+<li>Errores del programa: descríbelos en la
+<a href="https://github.com/agustinm411/teclado-r-pido/issues">página de incidencias de Relieve en GitHub</a>.
+Es pública y necesitas una cuenta de GitHub.</li>
+</ul>
+<p>Indica la versión de Relieve, tu sistema operativo, tu lector de pantalla, qué
+hacías y el mensaje exacto. <strong>No incluyas contraseñas, licencias ni nombres de
+alumnos.</strong></p>
+</main>
+</body>
+</html>

@@ -42,6 +42,7 @@ Source: "dist\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignor
 
 [Icons]
 Name: "{group}\{#NombreApp}"; Filename: "{app}\{#NombreCorto}.exe"
+Name: "{group}\Manual de Relieve"; Filename: "{app}\Manual.html"
 Name: "{autodesktop}\{#NombreApp}"; Filename: "{app}\{#NombreCorto}.exe"; Tasks: iconoescritorio
 
 [Tasks]

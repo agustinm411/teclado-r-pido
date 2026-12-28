@@ -67,7 +67,8 @@ Necesitas Windows de 64 bits.
 8. Decide si quieres un icono en el escritorio, pulsa **Siguiente** y después
    **Instalar**.
 
-Resultado: Relieve aparece en el menú Inicio como **Relieve Mecanografía**.
+Resultado: en el menú Inicio aparecen **Relieve Mecanografía** y **Manual de
+Relieve**, que abre este manual en el navegador.
 
 ### Instalar en Linux
 
@@ -83,7 +84,8 @@ Resultado: Relieve aparece en el menú Inicio como **Relieve Mecanografía**.
 4. Responde a las preguntas sobre el tipo de uso y el dominio de IA. Deja el
    dominio en blanco si no usarás la IA.
 
-Resultado: Relieve aparece en el menú de aplicaciones. También se abre con la
+Resultado: en el menú de aplicaciones aparecen **Relieve** y **Manual de
+Relieve**, que abre este manual en el navegador. Relieve también se abre con la
 orden `relieve`.
 
 Si no hay un programa ya compilado, el instalador lo compila y tarda varios

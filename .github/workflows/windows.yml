@@ -5,7 +5,7 @@ name: Relieve para Windows
 
 on:
   push:
-    paths: ["rust/**", ".github/workflows/windows.yml"]
+    paths: ["rust/**", "docs/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: El manual HTML está al día
+        run: |
+          pip install markdown-it-py==4.0.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python docs\generar_manual.py --comprobar
 
       - name: Inno Setup
         run: |
@@ -71,6 +77,7 @@ jobs:
           Get-Content "$dir\config.ini" -Encoding utf8
           Get-ChildItem "$menu\Relieve*" -Recurse | Format-Table FullName
           if (-not (Test-Path "$menu\Relieve Mecanografía\*.lnk")) { throw 'Falta el acceso en el menú Inicio' }
+          if (-not (Test-Path "$dir\Manual.html") -or -not (Test-Path "$menu\Relieve Mecanografía\Manual de Relieve.lnk")) { throw 'Falta el manual' }
           $p = Start-Process "$dir\Relieve.exe" --comprobar-bd -Wait -PassThru
           if ($p.ExitCode) { throw 'El programa instalado no funciona' }
           # Sin dominio no se escribe url; al reinstalar se conservan los datos de IA.
