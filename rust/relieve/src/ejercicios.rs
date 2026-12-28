@@ -16,7 +16,7 @@ use wxdragon::prelude::*;
 use crate::accesibilidad::{etiquetar, fuente};
 use crate::criterios::titulo_leccion;
 use crate::interfaz::{
-    BORDE, Dialogo, Icono, al, avisar, boton, confirmar, en_segundo_plano, fila, horizontal, mensaje_error,
+    BORDE, Dialogo, Icono, al, avisar, boton, confirmar, en_segundo_plano, fila, horizontal, mensaje_error, modal,
     pedir_opcion, rejilla, texto, vertical,
 };
 
@@ -190,7 +190,7 @@ impl PaginaEjercicios {
             .with_wildcard(FILTRO)
             .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
             .build();
-        if dialogo.show_modal() != ID_OK {
+        if modal(|| dialogo.show_modal()) != ID_OK {
             return;
         }
         let Some(ruta) = dialogo.get_path() else { return };
@@ -224,7 +224,7 @@ impl PaginaEjercicios {
             .with_wildcard(FILTRO)
             .with_style(FileDialogStyle::Save | FileDialogStyle::OverwritePrompt)
             .build();
-        if dialogo.show_modal() != ID_OK {
+        if modal(|| dialogo.show_modal()) != ID_OK {
             return;
         }
         let Some(mut ruta) = dialogo.get_path() else { return };

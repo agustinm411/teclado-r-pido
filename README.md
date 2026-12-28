@@ -170,6 +170,16 @@ regenera el HTML con `docs/generar_manual.py`.
   Inno Setup 6. GitHub Actions también lo genera con cada cambio; queda en
   «Artifacts», al final de cada ejecución.
 
+## Actualizaciones
+
+Al entrar un profesor o un autónomo, la aplicación consulta una vez al día la última
+versión en GitHub Releases y ofrece instalarla. La consulta no envía datos del
+usuario. Solo se instala lo firmado con la clave Ed25519 del proyecto. Cómo crear
+la clave y publicar una versión: [`docs/publicar.md`](docs/publicar.md). Las
+novedades salen de [`CHANGELOG.md`](CHANGELOG.md).
+
+En una instalación institucional cada equipo se actualiza por separado.
+
 ## Contraseñas
 
 Profesores y autónomos cambian la suya en el menú Opciones. Al crear la cuenta

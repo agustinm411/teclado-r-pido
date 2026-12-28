@@ -46,8 +46,8 @@ ventanas.
 - **Windows**: `installer\windows\construir.bat` genera el instalador con Inno
   Setup 6.
 
-GitHub Actions compila y prueba la versión de Windows con cada cambio en `rust/`
-(`.github/workflows/windows.yml`). El ejecutable y el instalador quedan en
+GitHub Actions compila y prueba las versiones de Windows y Linux con cada cambio en
+`rust/` (`.github/workflows/`). El ejecutable y los instaladores quedan en
 «Artifacts», al final de cada ejecución; hay que iniciar sesión en GitHub.
 
 ## Pruebas
@@ -61,7 +61,9 @@ permisos que indica el README principal.
 
 La prueba de la interfaz maneja la aplicación con el teclado y la lee con la API
 de los lectores de pantalla. Las instrucciones están al principio de
-`pruebas/interfaz.py`.
+`pruebas/interfaz.py`. `pruebas/actualizacion.py` prueba la actualización completa
+en Linux. Para ejecutarlas a la vez, da a cada una su propio `XDG_RUNTIME_DIR` y
+`XDG_CACHE_HOME`.
 
 `cargo run -p relieve --example prueba_accesible` abre una ventana con un
 control de cada tipo, para revisarlos con un lector de pantalla.

@@ -84,6 +84,23 @@ pub fn rellenar_selector<'a>(selector: &Choice, opciones: impl IntoIterator<Item
 
 // --- avisos y diálogos ---------------------------------------------------------
 
+thread_local! {
+    static ABIERTOS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Muestra un diálogo y lleva la cuenta de los abiertos.
+pub fn modal<T>(mostrar: impl FnOnce() -> T) -> T {
+    ABIERTOS.set(ABIERTOS.get() + 1);
+    let resultado = mostrar();
+    ABIERTOS.set(ABIERTOS.get() - 1);
+    resultado
+}
+
+/// Indica si hay un diálogo abierto, para no poner otro encima.
+pub fn hay_dialogo() -> bool {
+    ABIERTOS.get() > 0
+}
+
 pub enum Icono {
     Ninguno,
     Informacion,
@@ -102,7 +119,7 @@ pub fn avisar(parent: &dyn WxWidget, mensaje: &str, titulo: &str, icono: Icono) 
         };
     let dialogo = MessageDialog::builder(parent, mensaje, titulo).with_style(estilo).build();
     dialogo.set_ok_cancel_labels("Aceptar", "Cancelar");
-    dialogo.show_modal();
+    modal(|| dialogo.show_modal());
 }
 
 /// Pregunta de sí o no; por seguridad, la respuesta por defecto es no.
@@ -110,7 +127,7 @@ pub fn confirmar(parent: &dyn WxWidget, mensaje: &str, titulo: &str) -> bool {
     let estilo = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconWarning;
     let dialogo = MessageDialog::builder(parent, mensaje, titulo).with_style(estilo).build();
     dialogo.set_yes_no_labels("Sí", "No");
-    dialogo.show_modal() == ID_YES
+    modal(|| dialogo.show_modal()) == ID_YES
 }
 
 /// Pide un texto; `None` si se cancela.
@@ -179,27 +196,28 @@ impl Dialogo {
     /// crear los campos: el orden de creación es el de tabulación. Devuelve el
     /// botón Aceptar.
     pub fn preparar(&self) -> Button {
-        self.terminar(true)
+        self.preparar_con("Aceptar", Some("Cancelar"))
     }
 
     /// Como [`Self::preparar`], solo con Aceptar: no hay nada que cancelar.
     pub fn preparar_informativo(&self) {
-        self.terminar(false);
+        self.preparar_con("Aceptar", None);
     }
 
-    fn terminar(&self, con_cancelar: bool) -> Button {
-        let aceptar = Button::builder(&self.ventana).with_id(ID_OK).with_label("Aceptar").build();
+    /// Como [`Self::preparar`], con los rótulos de los botones.
+    pub fn preparar_con(&self, aceptar: &str, cancelar: Option<&str>) -> Button {
+        let aceptar = Button::builder(&self.ventana).with_id(ID_OK).with_label(aceptar).build();
         aceptar.set_default();
         let botones = horizontal();
         botones.add_stretch_spacer(1);
         botones.add(&aceptar, 0, BORDE, 5);
-        if con_cancelar {
-            let cancelar = Button::builder(&self.ventana).with_id(ID_CANCEL).with_label("Cancelar").build();
-            botones.add(&cancelar, 0, BORDE, 5);
+        if let Some(rotulo) = cancelar {
+            let boton = Button::builder(&self.ventana).with_id(ID_CANCEL).with_label(rotulo).build();
+            botones.add(&boton, 0, BORDE, 5);
         }
         self.sizer.add_sizer(&botones, 0, BORDE | SizerFlag::Expand, 10);
         self.ventana.set_affirmative_id(ID_OK);
-        self.ventana.set_escape_id(if con_cancelar { ID_CANCEL } else { ID_OK });
+        self.ventana.set_escape_id(if cancelar.is_some() { ID_CANCEL } else { ID_OK });
         self.ventana.set_sizer_and_fit(self.sizer, true);
         let justo = self.ventana.get_size();
         self.ventana.set_size(Size::new(justo.width.max(self.tamano.0), justo.height.max(self.tamano.1)));
@@ -209,7 +227,7 @@ impl Dialogo {
 
     /// Muestra el diálogo; `true` si se acepta.
     pub fn mostrar(&self) -> bool {
-        self.ventana.show_modal() == ID_OK
+        modal(|| self.ventana.show_modal()) == ID_OK
     }
 }
 

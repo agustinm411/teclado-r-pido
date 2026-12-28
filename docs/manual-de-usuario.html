@@ -19,7 +19,7 @@ th, td { border: 1px solid; padding: 0.4rem 0.6rem; text-align: left; }
 <body>
 <main>
 <h1 id="manual-de-usuario-de-relieve">Manual de usuario de Relieve</h1>
-<p>Versión del programa: 2.0.0. Fecha del manual: 28 de diciembre de 2026.</p>
+<p>Versión del programa: 2.1.0. Fecha del manual: 28 de diciembre de 2026.</p>
 <h2 id="contenido">Contenido</h2>
 <ol>
 <li><a href="#1-qué-es-relieve">Qué es Relieve</a></li>
@@ -64,7 +64,7 @@ usuario, contraseña y nombre de la base de datos.</li>
 <h3 id="instalar-en-windows">Instalar en Windows</h3>
 <p>Necesitas Windows de 64 bits.</p>
 <ol>
-<li>Abre el archivo <code>Relieve-2.0.0-instalador.exe</code> y acepta el permiso que pide
+<li>Abre el archivo <code>Relieve-2.1.0-instalador.exe</code> y acepta el permiso que pide
 Windows.</li>
 <li>Lee la licencia de uso (GNU GPL versión 2, en inglés), marca <strong>Acepto el
 acuerdo</strong> y pulsa <strong>Siguiente</strong>.</li>
@@ -83,11 +83,12 @@ Relieve</strong>, que abre este manual en el navegador.</p>
 <h3 id="instalar-en-linux">Instalar en Linux</h3>
 <ol>
 <li>
-<p>Abre una terminal en la carpeta del código de Relieve.</p>
+<p>Extrae el archivo <code>relieve-2.1.0-linux-x86_64.tar.gz</code> y abre una terminal en la
+carpeta que aparece.</p>
 </li>
 <li>
 <p>Ejecuta el instalador:</p>
-<pre><code class="language-bash">rust/installer/linux/instalar.sh
+<pre><code class="language-bash">./instalar.sh
 </code></pre>
 </li>
 <li>
@@ -102,13 +103,34 @@ dominio en blanco si no usarás la IA.</p>
 <p>Resultado: en el menú de aplicaciones aparecen <strong>Relieve</strong> y <strong>Manual de
 Relieve</strong>, que abre este manual en el navegador. Relieve también se abre con la
 orden <code>relieve</code>.</p>
-<p>Si no hay un programa ya compilado, el instalador lo compila y tarda varios
-minutos. Necesitas además <code>espeak-ng</code>, que es la voz. En Debian y Ubuntu se
+<p>Si instalas desde el código fuente, el instalador está en <code>rust/installer/linux</code>.
+Compila el programa y tarda varios minutos. Necesitas además <code>espeak-ng</code>, que es la voz. En Debian y Ubuntu se
 instala así:</p>
 <pre><code class="language-bash">sudo apt install espeak-ng
 </code></pre>
 <p>La opción <code>--ayuda</code> del instalador muestra cómo instalar sin preguntas.</p>
-<h3 id="actualizar-o-reinstalar">Actualizar o reinstalar</h3>
+<h3 id="actualizar-desde-relieve">Actualizar desde Relieve</h3>
+<p>Cuando un profesor o un autónomo inicia sesión, Relieve busca una versión nueva,
+una vez al día. Si la hay, la voz dice las novedades. Nunca interrumpe una
+práctica, y los alumnos no reciben el aviso.</p>
+<ol>
+<li>Pulsa <strong>Actualizar</strong>, o <strong>Más tarde</strong> para que te lo recuerde otro día.</li>
+<li>En Windows, acepta el permiso que pide el sistema.</li>
+</ol>
+<p>Resultado: Relieve se cierra, se actualiza y se vuelve a abrir. Se conservan tus
+datos y tu configuración.</p>
+<ul>
+<li>Para buscar en cualquier momento, elige <strong>Buscar actualizaciones</strong> en el menú
+<strong>Ayuda</strong>.</li>
+<li>Para no recibir avisos, desmarca <strong>Avisar de versiones nuevas</strong> en el mismo menú.</li>
+<li>En Linux, si Relieve está instalado para todo el equipo, el botón es
+<strong>Descargar</strong>. Al terminar te da la orden que debe ejecutar quien administra el
+equipo.</li>
+<li>Si el botón es <strong>Abrir la página</strong>, descarga el instalador desde esa página y
+sigue el apartado siguiente.</li>
+</ul>
+<p>La búsqueda no envía tu nombre ni tus datos.</p>
+<h3 id="actualizar-a-mano-o-reinstalar">Actualizar a mano o reinstalar</h3>
 <p>Cierra Relieve y ejecuta el instalador nuevo. Se conservan los usuarios, los
 ejercicios y el progreso. El instalador te propone el tipo de uso, los datos de
 MariaDB, el dominio y la licencia de IA que ya tenías: acéptalos si no quieres

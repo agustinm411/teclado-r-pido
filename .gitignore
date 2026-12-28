@@ -8,3 +8,4 @@ config.ini
 rust/target/
 rust/installer/windows/dist/
 rust/installer/windows/salida/
+rust/installer/linux/salida/

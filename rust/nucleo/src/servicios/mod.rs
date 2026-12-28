@@ -1,5 +1,6 @@
-//! Servicios de voz, IA, archivos de ejercicios y seguridad.
+//! Servicios de voz, IA, archivos de ejercicios, seguridad y actualizaciones.
 
+pub mod actualizaciones;
 pub mod archivos;
 pub mod ia;
 pub mod lectura;

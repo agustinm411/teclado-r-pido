@@ -14,6 +14,7 @@ Los datos van a una carpeta temporal: no toca los del usuario.
 import json
 import os
 import re
+import socket
 import sqlite3
 import subprocess
 import tempfile
@@ -178,6 +179,8 @@ def preparar():
     imitacion.chmod(0o755)
     api = HTTPServer(("127.0.0.1", 0), AnthropicDeImitacion)
     threading.Thread(target=api.serve_forever, daemon=True).start()
+    with socket.create_server(("127.0.0.1", 0)) as libre:
+        puerto = libre.getsockname()[1]
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("RELIEVE_")} | {
         "HOME": str(CASA),
         "PATH": f"{imitacion.parent}:{os.environ['PATH']}",
@@ -186,11 +189,12 @@ def preparar():
         "ANTHROPIC_API_KEY": "prueba",
         "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{api.server_port}",
         "RELIEVE_LICENCIAS_BD": str(CASA / "licencias.db"),
-        "RELIEVE_IA_URL": "http://127.0.0.1:8197",
+        "RELIEVE_IA_URL": f"http://127.0.0.1:{puerto}",
+        "RELIEVE_ACTUALIZACIONES_URL": "http://127.0.0.1:9",  # cerrado: no sale a Internet
     }
     orden = [BINARIOS / "admin", "crear", "--cliente", "Escuela Ñandú", "--cuota", "50", "--equipos", "2", "--plan", "3m"]
     alta = subprocess.run(orden, env=entorno, capture_output=True, text=True, check=True).stdout
-    servidor = subprocess.Popen([BINARIOS / "relieve-ia", "--host", "127.0.0.1", "--port", "8197"], env=entorno,
+    servidor = subprocess.Popen([BINARIOS / "relieve-ia", "--host", "127.0.0.1", "--port", str(puerto)], env=entorno,
                                 stdout=subprocess.DEVNULL)
     return servidor, entorno, re.search(r"REL-\S+", alta)[0]
 

@@ -1,0 +1,55 @@
+name: Relieve para Linux
+
+# Compila el paquete de Linux y prueba que se instala y se actualiza. Usa la
+# versión de Ubuntu más antigua disponible para que funcione en más sistemas.
+
+on:
+  push:
+    branches: ["**"]  # las etiquetas las compila publicar.yml
+    paths: ["rust/**", "docs/**", "CHANGELOG.md", ".github/workflows/linux.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libclang-dev libgtk-3-dev
+
+      - name: Compilar y empaquetar
+        run: |
+          (cd rust && cargo build --release --locked -p relieve)
+          rust/installer/linux/empaquetar.sh
+
+      - name: El paquete se instala y se actualiza
+        run: |
+          mkdir paquete
+          tar --strip-components=1 -C paquete -xzf rust/installer/linux/salida/*.tar.gz
+          paquete/relieve --version
+          if paquete/instalar.sh --actualizar --sin-dependencias; then echo "Actualizó sin nada instalado"; exit 1; fi
+          paquete/instalar.sh --aceptar-licencia --uso personal --url-ia ia.prueba.com --sin-dependencias
+          paquete/instalar.sh --actualizar --sin-dependencias
+          grep -x "url = https://ia.prueba.com" ~/.local/share/relieve/config.ini
+          test -f ~/.local/share/relieve/manual.html
+          ~/.local/bin/relieve --comprobar-bd
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Relieve-linux
+          path: rust/installer/linux/salida/*.tar.gz
+          if-no-files-found: error
