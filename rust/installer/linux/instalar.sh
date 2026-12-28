@@ -6,12 +6,17 @@
 #   - Institucional: MariaDB (pide los datos de conexión del servidor).
 #
 # Uso interactivo:      ./instalar.sh
-# Uso desatendido:      ./instalar.sh --uso personal
-#                       ./instalar.sh --uso institucional --host 10.0.0.5 \
+# Uso desatendido:      ./instalar.sh --aceptar-licencia --uso personal
+#                       ./instalar.sh --aceptar-licencia --uso institucional --host 10.0.0.5 \
 #                           --usuario relieve --contrasena clave --nombre relieve
-# Licencia de IA:       --licencia REL-...   licencia por defecto: la recibe el primer profesor
+# Licencia de uso:      --aceptar-licencia   acepta la GNU GPL v2 (archivo LICENSE) sin preguntar;
+#                                            obligatoria en el uso desatendido
+# Funciones de IA:      --url-ia DOMINIO     dominio del servidor de IA, por ejemplo
+#                                            ia.su-dominio.com; sin él no hay funciones de IA
+#                       --licencia REL-...   licencia por defecto: la recibe el primer profesor
 #                                            o autónomo que entre sin licencia (opcional)
-#                       --url-ia URL         servidor de IA (solo si se indica otro)
+#                       Al reinstalar se conservan los valores anteriores; para
+#                       quitarlos, indíquelos vacíos: --url-ia "" --licencia ""
 # Otros:                --prefijo DIR        carpeta de instalación
 #                       --programa ARCHIVO   ejecutable ya compilado
 #                       --sin-dependencias   no instalar paquetes del sistema
@@ -28,7 +33,10 @@ USUARIO="relieve"
 CONTRASENA="relieve"
 NOMBRE="relieve"
 LICENCIA=""
+LICENCIA_INDICADA=0
 URL_IA=""
+URL_IA_INDICADA=0
+ACEPTA_LICENCIA=0
 PROGRAMA=""
 SIN_DEPENDENCIAS=0
 INTERACTIVO=1
@@ -42,8 +50,9 @@ while [[ $# -gt 0 ]]; do
         --usuario) USUARIO="$2"; shift 2 ;;
         --contrasena) CONTRASENA="$2"; shift 2 ;;
         --nombre) NOMBRE="$2"; shift 2 ;;
-        --licencia) LICENCIA="$2"; shift 2 ;;
-        --url-ia) URL_IA="$2"; shift 2 ;;
+        --licencia) LICENCIA="$2"; LICENCIA_INDICADA=1; shift 2 ;;
+        --url-ia) URL_IA="$2"; URL_IA_INDICADA=1; shift 2 ;;
+        --aceptar-licencia) ACEPTA_LICENCIA=1; shift ;;
         --programa) PROGRAMA="$2"; shift 2 ;;
         --sin-dependencias) SIN_DEPENDENCIAS=1; shift ;;
         --ayuda|-h) grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -57,6 +66,40 @@ RAIZ="$(cd "$AQUI/../.." && pwd)"
 echo "=============================================="
 echo " Instalador de Relieve"
 echo "=============================================="
+
+# --- licencia de uso ----------------------------------------------------------
+
+TEXTO_LICENCIA=""
+for documento in "$RAIZ/../LICENSE" "$AQUI/LICENSE"; do
+    [[ -f "$documento" ]] && TEXTO_LICENCIA="$documento"
+done
+
+if [[ "$ACEPTA_LICENCIA" == 0 ]]; then
+    if [[ "$INTERACTIVO" == 0 ]]; then
+        echo "ERROR: para instalar sin preguntas debe aceptar la licencia GNU GPL v2" >&2
+        echo "(archivo LICENSE) con la opción --aceptar-licencia." >&2
+        exit 1
+    fi
+    if [[ -z "$TEXTO_LICENCIA" ]]; then
+        echo "ERROR: falta el archivo LICENSE junto al instalador." >&2
+        exit 1
+    fi
+    echo
+    echo "Relieve es software libre con la Licencia Pública General de GNU,"
+    echo "versión 2 (GNU GPL v2). En resumen: puede usarlo, copiarlo, modificarlo"
+    echo "y distribuirlo; si lo distribuye, debe hacerlo con la misma licencia y"
+    echo "ofrecer el código fuente. Se entrega SIN NINGUNA GARANTÍA."
+    echo "El texto que vale es el de la licencia completa, no este resumen."
+    while [[ "$ACEPTA_LICENCIA" == 0 ]]; do
+        read -rp "¿Acepta la licencia? s = sí, n = no, l = leer el texto completo: " r
+        case "$r" in
+            [sS]|[sS][iI]|sí|Sí|SÍ) ACEPTA_LICENCIA=1 ;;
+            [nN]|[nN][oO]) echo "No se ha instalado nada."; exit 1 ;;
+            [lL]) if command -v less >/dev/null 2>&1; then less "$TEXTO_LICENCIA"; else cat "$TEXTO_LICENCIA"; fi ;;
+            *) echo "Responda s, n o l." ;;
+        esac
+    done
+fi
 
 # --- tipo de uso ------------------------------------------------------------
 
@@ -89,16 +132,6 @@ if [[ "$USO" == "institucional" && "$INTERACTIVO" == 1 ]]; then
     read -rp "  Base de datos [$NOMBRE]: " r; NOMBRE="${r:-$NOMBRE}"
 fi
 
-if [[ "$INTERACTIVO" == 1 && -z "$LICENCIA" ]]; then
-    echo
-    echo "Licencia de Relieve: la recibirá el primer profesor (o usuario autónomo)"
-    echo "que inicie sesión sin licencia propia; activa las funciones de IA."
-    echo "Puede dejarla en blanco e introducirla después desde el menú Opciones."
-    read -rp "  Licencia (REL-…): " LICENCIA
-fi
-# Sin espacios y en mayúsculas, como la normaliza la aplicación.
-LICENCIA="$(echo "$LICENCIA" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
-
 # --- rutas ------------------------------------------------------------------
 
 if [[ -z "$PREFIJO" ]]; then
@@ -115,6 +148,70 @@ else
     CARPETA_BIN="$HOME/.local/bin"
     CARPETA_APPS="$HOME/.local/share/applications"
 fi
+
+# --- servidor de IA y licencia de IA --------------------------------------------
+
+# Valor de una clave de la sección [ia] del config.ini ya instalado.
+ia_anterior() {
+    [[ -r "$PREFIJO/config.ini" ]] || return 0
+    awk -v clave="$1" '
+        { sub(/\r$/, "") }
+        /^\[/ { en_ia = ($0 ~ /^\[ia\]/); next }
+        en_ia && match($0, "^" clave "[ \t]*=[ \t]*") {
+            valor = substr($0, RLENGTH + 1); sub(/[ \t]+$/, "", valor); print valor; exit
+        }' "$PREFIJO/config.ini"
+}
+
+# Pone en URL_IA la dirección https:// del dominio dado; falla si no es válido.
+# La que ya estaba instalada se acepta tal cual.
+establecer_url_ia() {
+    local dominio etiqueta='[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?'
+    dominio="$(echo "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    if [[ -z "$dominio" || "$dominio" == "$URL_ANTERIOR" ]]; then
+        URL_IA="$dominio"
+        return 0
+    fi
+    dominio="$(echo "$dominio" | sed -E 's|^[Hh][Tt][Tt][Pp][Ss]://||; s|/+$||')"
+    [[ "$dominio" =~ ^$etiqueta(\.$etiqueta)+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]] || return 1
+    URL_IA="https://$dominio"
+}
+
+AVISO_DOMINIO="Dominio no válido. Escríbalo como ia.su-dominio.com o https://ia.su-dominio.com."
+URL_ANTERIOR="$(ia_anterior url)"
+[[ "$LICENCIA_INDICADA" == 1 ]] || LICENCIA="$(ia_anterior licencia)"
+
+if [[ "$URL_IA_INDICADA" == 1 ]]; then
+    establecer_url_ia "$URL_IA" || { echo "ERROR: --url-ia: $AVISO_DOMINIO" >&2; exit 1; }
+elif [[ "$INTERACTIVO" == 0 ]]; then
+    URL_IA="$URL_ANTERIOR"
+else
+    echo
+    echo "Servidor de inteligencia artificial"
+    if [[ -n "$URL_ANTERIOR" ]]; then
+        echo "Pulse Intro para conservar el dominio actual, o escriba un guion (-) si no"
+        echo "usará las funciones de IA."
+    else
+        echo "Déjelo en blanco si no usará las funciones de IA."
+    fi
+    while true; do
+        read -rp "  Dominio (ejemplo: ia.su-dominio.com)${URL_ANTERIOR:+ [$URL_ANTERIOR]}: " r
+        r="${r:-$URL_ANTERIOR}"
+        [[ "$r" == "-" ]] && r=""
+        establecer_url_ia "$r" && break
+        echo "  $AVISO_DOMINIO"
+    done
+fi
+
+# Sin dominio no hay IA y la licencia no hace falta.
+if [[ "$INTERACTIVO" == 1 && "$LICENCIA_INDICADA" == 0 && -n "$URL_IA" ]]; then
+    echo
+    echo "Licencia de IA: la recibirá el primer profesor (o usuario autónomo) que"
+    echo "inicie sesión sin licencia propia. Puede dejarla en blanco e introducirla"
+    echo "después desde el menú Opciones."
+    read -rp "  Licencia (REL-…)${LICENCIA:+ [$LICENCIA]}: " r; LICENCIA="${r:-$LICENCIA}"
+fi
+# Sin espacios y en mayúsculas, como la normaliza la aplicación.
+LICENCIA="$(echo "$LICENCIA" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
 
 echo
 echo "Instalando en: $PREFIJO (uso $USO)"
@@ -145,9 +242,9 @@ fi
 mkdir -p "$PREFIJO" "$CARPETA_BIN" "$CARPETA_APPS"
 # «install» sustituye el archivo aunque la aplicación esté abierta.
 install -m 755 "$PROGRAMA" "$PREFIJO/relieve"
-for documento in "$RAIZ/../LICENSE" "$AQUI/LICENSE"; do
-    [[ -f "$documento" ]] && install -m 644 "$documento" "$PREFIJO/LICENSE"
-done
+if [[ -n "$TEXTO_LICENCIA" ]]; then
+    install -m 644 "$TEXTO_LICENCIA" "$PREFIJO/LICENSE"
+fi
 
 # --- síntesis de voz ----------------------------------------------------------
 # En Linux la voz sale por espeak-ng (o espeak). Sin él la aplicación arranca
@@ -217,7 +314,7 @@ fi
     if [[ -n "$URL_IA" ]]; then
         echo "url = $URL_IA"
     else
-        echo "; url = https://servidor-de-ia (solo si se indica otro servidor)"
+        echo "; url = https://ia.su-dominio.com (sin ella, las funciones de IA están desactivadas)"
     fi
     if [[ -n "$LICENCIA" ]]; then
         echo "licencia = $LICENCIA"
@@ -261,6 +358,11 @@ if [[ "$USO" == "personal" ]]; then
 else
     echo "  Datos:         servidor MariaDB $HOST:$PUERTO, base $NOMBRE"
 fi
+if [[ -z "$URL_IA" ]]; then
+    echo "  Funciones IA:  desactivadas (sin dominio; puede añadirlo en config.ini)"
+    exit 0
+fi
+echo "  Servidor IA:   $URL_IA"
 if [[ -n "$LICENCIA" ]]; then
     echo "  Licencia IA:   configurada en config.ini"
 else

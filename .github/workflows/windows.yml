@@ -73,6 +73,15 @@ jobs:
           if (-not (Test-Path "$menu\Relieve Mecanografía\*.lnk")) { throw 'Falta el acceso en el menú Inicio' }
           $p = Start-Process "$dir\Relieve.exe" --comprobar-bd -Wait -PassThru
           if ($p.ExitCode) { throw 'El programa instalado no funciona' }
+          # Sin dominio no se escribe url; al reinstalar se conservan los datos de IA.
+          if (Select-String "$dir\config.ini" -Pattern '^(url|licencia) ' -Quiet) { throw 'Sobra configuración de IA' }
+          Add-Content "$dir\config.ini" "url = https://ia.prueba.com`r`nlicencia = REL-PRUEBA"
+          $p = Start-Process $inst '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode) { throw "La reinstalación terminó con $($p.ExitCode)" }
+          Get-Content "$dir\config.ini" -Encoding utf8
+          foreach ($l in 'url = https://ia.prueba.com', 'licencia = REL-PRUEBA') {
+            if (-not (Select-String "$dir\config.ini" -Pattern "^$l$" -Quiet)) { throw "Falta «$l»" }
+          }
           $p = Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($p.ExitCode) { throw "El desinstalador terminó con $($p.ExitCode)" }
 
