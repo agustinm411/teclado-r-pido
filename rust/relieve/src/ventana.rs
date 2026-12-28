@@ -30,13 +30,17 @@ use crate::interfaz::{
     Dialogo, Icono, avisar, diferir, en_segundo_plano, mensaje_error, pedir_opcion, pedir_texto, texto, vertical,
 };
 use crate::login::VistaLogin;
-use crate::practica::VistaPractica;
+use crate::cuentas::{cambiar_contrasena, crear_codigo};
+use crate::practica::{AjustesPantalla, VistaPractica};
 use crate::profesor::VistaProfesor;
 
 const MENU_VOZ: i32 = ID_HIGHEST + 1;
 const MENU_AJUSTES: i32 = ID_HIGHEST + 2;
 const MENU_LICENCIA: i32 = ID_HIGHEST + 3;
 const MENU_AHORRO: i32 = ID_HIGHEST + 4;
+const MENU_CONTRASENA: i32 = ID_HIGHEST + 5;
+const MENU_CODIGO: i32 = ID_HIGHEST + 6;
+const MENU_MANUAL: i32 = ID_HIGHEST + 7;
 
 /// Preferencias que se guardan en este equipo y no en la base de datos: en uso
 /// institucional la base la comparten todos los ordenadores del aula.
@@ -48,6 +52,8 @@ pub struct Ventana {
     lecciones: ModeloLecciones,
     sesiones: ModeloSesiones,
     config: ModeloConfiguracion,
+    /// Preferencias de la base de datos: siguen al usuario a cualquier equipo.
+    preferencias: ModeloPreferencias,
     locales: PreferenciasLocales,
     voz: Arc<ServicioVoz>,
     ia: Arc<ServicioIa>,
@@ -110,6 +116,7 @@ impl Ventana {
             lecciones,
             sesiones: ModeloSesiones::nuevo(bd.clone()),
             config: ModeloConfiguracion::nuevo(bd),
+            preferencias,
             locales,
             voz,
             ia,
@@ -153,8 +160,18 @@ impl Ventana {
                 "Ahorro de &peticiones de IA",
                 "Reutilizar respuestas ya generadas por la IA para gastar menos cuota",
             )
+            .append_separator()
+            .append_item(MENU_CONTRASENA, "Cambiar &contraseña…", "Cambiar la contraseña de tu cuenta")
+            .append_item(
+                MENU_CODIGO,
+                "Código de &recuperación…",
+                "Crear un código para entrar si olvidas tu contraseña",
+            )
             .build();
-        self.marco.set_menu_bar(MenuBar::builder().append(menu, "&Opciones").build());
+        let ayuda = Menu::builder()
+            .append_item(MENU_MANUAL, "&Manual de usuario", "Abrir el manual de usuario en el navegador")
+            .build();
+        self.marco.set_menu_bar(MenuBar::builder().append(menu, "&Opciones").append(ayuda, "Ay&uda").build());
         self.en_menu(|barra| barra.check_item(MENU_AHORRO, self.ia.ahorro_activo()));
         let ventana = self.clone();
         self.marco.on_menu(move |e| match e.get_id() {
@@ -162,6 +179,9 @@ impl Ventana {
             MENU_AJUSTES => ventana.ajustar_voz(),
             MENU_LICENCIA => ventana.cambiar_licencia(),
             MENU_AHORRO => ventana.cambiar_ahorro(),
+            MENU_CONTRASENA => ventana.con_cuenta(cambiar_contrasena),
+            MENU_CODIGO => ventana.con_cuenta(crear_codigo),
+            MENU_MANUAL => ventana.abrir_manual(),
             _ => {}
         });
     }
@@ -181,8 +201,31 @@ impl Ventana {
     fn fijar_usuario(&self, usuario: Option<Usuario>) {
         self.usuario.replace(usuario);
         self.en_menu(|barra| {
-            barra.enable_item(MENU_LICENCIA, self.puede_gestionar_licencia());
+            // La contraseña del alumno, como la licencia, es cosa de su profesor.
+            for id in [MENU_LICENCIA, MENU_CONTRASENA, MENU_CODIGO] {
+                barra.enable_item(id, self.puede_gestionar_licencia());
+            }
         });
+    }
+
+    /// Abre un diálogo de la cuenta del usuario, si es profesor o autónomo.
+    fn con_cuenta(&self, dialogo: fn(&dyn WxWidget, &Arc<ServicioVoz>, &Rc<ControladorAuth>, Usuario)) {
+        let usuario = self.usuario.borrow().clone();
+        if let Some(usuario) = usuario.filter(|u| u.tipo.tiene_licencia()) {
+            dialogo(&self.marco, &self.voz, &self.auth, usuario);
+        }
+    }
+
+    /// El manual lo copian los instaladores junto al programa.
+    fn abrir_manual(&self) {
+        let nombre = if cfg!(windows) { "Manual.html" } else { "manual.html" };
+        let ruta = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(nombre))).filter(|r| r.is_file());
+        if ruta.is_some_and(|r| launch_default_application(&r.to_string_lossy())) {
+            return self.voz.decir("Abriendo el manual en el navegador.");
+        }
+        let mensaje = format!("No se pudo abrir el manual. Debería estar junto al programa, en el archivo {nombre}.");
+        self.voz.decir(&mensaje);
+        avisar(&self.marco, &mensaje, "Manual de usuario", Icono::Aviso);
     }
 
     fn cambiar_ahorro(&self) {
@@ -472,6 +515,8 @@ impl Ventana {
         // Alumno y autónomo se evalúan con sus criterios: los del alumno los fija
         // su profesor; los del autónomo, él mismo.
         let config = self.config.obtener_o_crear(usuario.id, leccion.id)?;
+        let clave_pantalla = format!("practica_{}", usuario.id);
+        let pantalla = AjustesPantalla::leer(self.preferencias.obtener(&clave_pantalla)?.as_deref());
         let es_alumno = usuario.tipo == TipoUsuario::Alumno;
         // La siguiente lección sale de la lista que ve el usuario.
         let dueno = if es_alumno { usuario.profesor_id } else { Some(usuario.id) };
@@ -498,7 +543,13 @@ impl Ventana {
         };
         let controlador = ControladorPractica::iniciar(servicios, leccion, usuario.id, opciones);
         let ventana = self.clone();
-        let vista = VistaPractica::nueva(&self.marco, controlador, move || ventana.tras_practica());
+        let preferencias = self.preferencias.clone();
+        let al_ajustar = move |ajustes: AjustesPantalla| {
+            // Si no se puede guardar, el ajuste vale igual para esta práctica.
+            let _ = preferencias.establecer(&clave_pantalla, &ajustes.guardar());
+        };
+        let vista =
+            VistaPractica::nueva(&self.marco, controlador, pantalla, al_ajustar, move || ventana.tras_practica());
         self.reemplazar(vista.panel, move || vista.enfocar());
         Ok(())
     }

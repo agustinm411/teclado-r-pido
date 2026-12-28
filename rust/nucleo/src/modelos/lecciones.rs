@@ -104,6 +104,47 @@ impl ModeloLecciones {
         Ok(())
     }
 
+    /// Quita una lección común de la lista del usuario y de sus alumnos. Los
+    /// demás la conservan.
+    pub fn ocultar(&self, id: i64, usuario_id: i64) -> Resultado<()> {
+        self.bd
+            .conexion
+            .ejecutar("REPLACE INTO lecciones_ocultas (usuario_id, leccion_id) VALUES (?, ?)", valores![usuario_id, id])?;
+        Ok(())
+    }
+
+    /// Cambia una lección común solo para el usuario y sus alumnos: crea una
+    /// copia propia que ocupa el lugar de la original. La configuración y el
+    /// historial de ellos pasan a la copia, para que no pierdan el progreso.
+    pub fn personalizar(&self, comun: &Leccion, usuario_id: i64, cambios: CambiosLeccion) -> Resultado<Leccion> {
+        let con = &self.bd.conexion;
+        con.transaccion(|| {
+            let copia = self.crear(NuevaLeccion {
+                nivel: comun.nivel,
+                nombre: comun.nombre.clone(),
+                contenido: comun.contenido.clone(),
+                descripcion: comun.descripcion.clone(),
+                instrucciones: comun.instrucciones.clone(),
+                creada_por: Some(usuario_id),
+                efimera: false,
+            })?;
+            con.ejecutar("UPDATE lecciones SET origen_id = ? WHERE id = ?", valores![comun.id, copia.id])?;
+            self.actualizar(copia.id, cambios)?;
+            for (tabla, columna) in [("configuracion_alumno", "alumno_id"), ("sesiones", "usuario_id")] {
+                con.ejecutar(
+                    &format!(
+                        "UPDATE {tabla} SET leccion_id = ? WHERE leccion_id = ? AND {columna} IN \
+                         (SELECT id FROM usuarios WHERE id = ? OR profesor_id = ?)"
+                    ),
+                    valores![copia.id, comun.id, usuario_id, usuario_id],
+                )?;
+            }
+            self.ocultar(comun.id, usuario_id)?;
+            self.buscar(copia.id)?
+                .ok_or_else(|| Error::BaseDatos("No se pudo leer la lección recién creada.".into()))
+        })
+    }
+
     pub fn eliminar(&self, id: i64) -> Resultado<()> {
         self.bd.conexion.ejecutar("DELETE FROM lecciones WHERE id = ?", valores![id])?;
         Ok(())
@@ -117,15 +158,17 @@ impl ModeloLecciones {
     /// Lecciones visibles, ordenadas por nivel.
     ///
     /// Sin autor: las del sistema y las de todos los profesores. Con autor (un
-    /// profesor o un autónomo): solo las del sistema y las suyas.
+    /// profesor o un autónomo): solo las suyas y las del sistema que no haya
+    /// quitado o cambiado. Una copia ocupa el lugar de su original.
     pub fn listar_todas(&self, autor: Option<i64>) -> Resultado<Vec<Leccion>> {
         let con = &self.bd.conexion;
         let filas = match autor {
             None => con.consultar(&format!("SELECT * FROM lecciones WHERE {SOLO_VISIBLES} ORDER BY nivel, id"), &[])?,
             Some(id) => con.consultar(
-                "SELECT * FROM lecciones WHERE efimera = 0 AND (creada_por IS NULL OR creada_por = ?) \
-                 ORDER BY nivel, id",
-                valores![id],
+                "SELECT * FROM lecciones WHERE efimera = 0 AND (creada_por = ? OR (creada_por IS NULL AND id NOT IN \
+                 (SELECT leccion_id FROM lecciones_ocultas WHERE usuario_id = ?))) \
+                 ORDER BY nivel, COALESCE(origen_id, id), id",
+                valores![id, id],
             )?,
         };
         Ok(filas.iter().map(de_fila).collect())

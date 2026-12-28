@@ -15,8 +15,8 @@
 #                                            ia.su-dominio.com; sin él no hay funciones de IA
 #                       --licencia REL-...   licencia por defecto: la recibe el primer profesor
 #                                            o autónomo que entre sin licencia (opcional)
-#                       Al reinstalar se conservan los valores anteriores; para
-#                       quitarlos, indíquelos vacíos: --url-ia "" --licencia ""
+# Al reinstalar se conservan los datos de MariaDB y de IA que no se indiquen.
+# Para quitar los de IA, indíquelos vacíos: --url-ia "" --licencia ""
 # Otros:                --prefijo DIR        carpeta de instalación
 #                       --programa ARCHIVO   ejecutable ya compilado
 #                       --sin-dependencias   no instalar paquetes del sistema
@@ -27,11 +27,8 @@ set -euo pipefail
 
 USO=""
 PREFIJO=""
-HOST="127.0.0.1"
-PUERTO="3306"
-USUARIO="relieve"
-CONTRASENA="relieve"
-NOMBRE="relieve"
+# Sin valor hasta saber si se indican o si los había en la instalación anterior.
+unset HOST PUERTO USUARIO CONTRASENA NOMBRE
 LICENCIA=""
 LICENCIA_INDICADA=0
 URL_IA=""
@@ -55,7 +52,7 @@ while [[ $# -gt 0 ]]; do
         --aceptar-licencia) ACEPTA_LICENCIA=1; shift ;;
         --programa) PROGRAMA="$2"; shift 2 ;;
         --sin-dependencias) SIN_DEPENDENCIAS=1; shift ;;
-        --ayuda|-h) grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --ayuda|-h) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 1 ;;
     esac
 done
@@ -101,37 +98,6 @@ if [[ "$ACEPTA_LICENCIA" == 0 ]]; then
     done
 fi
 
-# --- tipo de uso ------------------------------------------------------------
-
-if [[ -z "$USO" ]]; then
-    echo
-    echo "¿Cómo se usará la aplicación en este equipo?"
-    echo "  1) Personal      — un solo equipo. Los datos se guardan en un"
-    echo "                     archivo local (SQLite); no necesita servidor."
-    echo "  2) Institucional — aula o red. Los datos se guardan en un"
-    echo "                     servidor MariaDB compartido."
-    read -rp "Elija 1 o 2 [1]: " respuesta
-    case "${respuesta:-1}" in
-        2) USO="institucional" ;;
-        *) USO="personal" ;;
-    esac
-fi
-
-case "$USO" in
-    personal|institucional) ;;
-    *) echo "Tipo de uso no válido: $USO (personal o institucional)" >&2; exit 1 ;;
-esac
-
-if [[ "$USO" == "institucional" && "$INTERACTIVO" == 1 ]]; then
-    echo
-    echo "Datos de conexión al servidor MariaDB (Intro acepta el valor entre corchetes):"
-    read -rp "  Servidor [$HOST]: " r; HOST="${r:-$HOST}"
-    read -rp "  Puerto [$PUERTO]: " r; PUERTO="${r:-$PUERTO}"
-    read -rp "  Usuario [$USUARIO]: " r; USUARIO="${r:-$USUARIO}"
-    read -rsp "  Contraseña [$CONTRASENA]: " r; echo; CONTRASENA="${r:-$CONTRASENA}"
-    read -rp "  Base de datos [$NOMBRE]: " r; NOMBRE="${r:-$NOMBRE}"
-fi
-
 # --- rutas ------------------------------------------------------------------
 
 if [[ -z "$PREFIJO" ]]; then
@@ -149,18 +115,76 @@ else
     CARPETA_APPS="$HOME/.local/share/applications"
 fi
 
-# --- servidor de IA y licencia de IA --------------------------------------------
+# --- valores de la instalación anterior -----------------------------------------
 
-# Valor de una clave de la sección [ia] del config.ini ya instalado.
-ia_anterior() {
+# anterior SECCION CLAVE: valor en el config.ini ya instalado, o nada.
+anterior() {
     [[ -r "$PREFIJO/config.ini" ]] || return 0
-    awk -v clave="$1" '
-        { sub(/\r$/, "") }
-        /^\[/ { en_ia = ($0 ~ /^\[ia\]/); next }
-        en_ia && match($0, "^" clave "[ \t]*=[ \t]*") {
+    awk -v seccion="[$1]" -v clave="$2" '
+        { sub(/\r$/, ""); sub(/^\357\273\277/, "") }
+        /^\[/ { dentro = (index($0, seccion) == 1); next }
+        dentro && match($0, "^" clave "[ \t]*=[ \t]*") {
             valor = substr($0, RLENGTH + 1); sub(/[ \t]+$/, "", valor); print valor; exit
         }' "$PREFIJO/config.ini"
 }
+
+MOTOR_ANTERIOR="$(anterior base_de_datos motor)"
+RUTA_SQLITE="$(anterior base_de_datos ruta)"
+CONTRASENA_ANTERIOR=0
+if [[ "$MOTOR_ANTERIOR" == "mariadb" ]]; then
+    # Las opciones indicadas tienen prioridad.
+    HOST="${HOST-$(anterior base_de_datos host)}"
+    PUERTO="${PUERTO-$(anterior base_de_datos puerto)}"
+    USUARIO="${USUARIO-$(anterior base_de_datos usuario)}"
+    NOMBRE="${NOMBRE-$(anterior base_de_datos nombre)}"
+    if [[ -z "${CONTRASENA+x}" ]]; then
+        CONTRASENA="$(anterior base_de_datos contrasena)"
+        CONTRASENA_ANTERIOR=1
+    fi
+fi
+HOST="${HOST:-127.0.0.1}"
+PUERTO="${PUERTO:-3306}"
+USUARIO="${USUARIO:-relieve}"
+NOMBRE="${NOMBRE:-relieve}"
+CONTRASENA="${CONTRASENA-relieve}"
+
+# --- tipo de uso ------------------------------------------------------------
+
+if [[ -z "$USO" ]]; then
+    echo
+    echo "¿Cómo se usará la aplicación en este equipo?"
+    echo "  1) Personal      — un solo equipo. Los datos se guardan en un"
+    echo "                     archivo local (SQLite); no necesita servidor."
+    echo "  2) Institucional — aula o red. Los datos se guardan en un"
+    echo "                     servidor MariaDB compartido."
+    ACTUAL=1
+    [[ "$MOTOR_ANTERIOR" == "mariadb" ]] && ACTUAL=2
+    [[ -n "$MOTOR_ANTERIOR" ]] && echo "Intro conserva el tipo de uso actual ($ACTUAL)."
+    read -rp "Elija 1 o 2 [$ACTUAL]: " respuesta
+    case "${respuesta:-$ACTUAL}" in
+        2) USO="institucional" ;;
+        *) USO="personal" ;;
+    esac
+fi
+
+case "$USO" in
+    personal|institucional) ;;
+    *) echo "Tipo de uso no válido: $USO (personal o institucional)" >&2; exit 1 ;;
+esac
+
+if [[ "$USO" == "institucional" && "$INTERACTIVO" == 1 ]]; then
+    echo
+    echo "Datos de conexión al servidor MariaDB (Intro acepta el valor entre corchetes):"
+    read -rp "  Servidor [$HOST]: " r; HOST="${r:-$HOST}"
+    read -rp "  Puerto [$PUERTO]: " r; PUERTO="${r:-$PUERTO}"
+    read -rp "  Usuario [$USUARIO]: " r; USUARIO="${r:-$USUARIO}"
+    AVISO_CONTRASENA="$CONTRASENA"
+    [[ "$CONTRASENA_ANTERIOR" == 1 ]] && AVISO_CONTRASENA="la actual"
+    read -rsp "  Contraseña [$AVISO_CONTRASENA]: " r; echo; CONTRASENA="${r:-$CONTRASENA}"
+    read -rp "  Base de datos [$NOMBRE]: " r; NOMBRE="${r:-$NOMBRE}"
+fi
+
+# --- servidor de IA y licencia de IA --------------------------------------------
 
 # Pone en URL_IA la dirección https:// del dominio dado; falla si no es válido.
 # La que ya estaba instalada se acepta tal cual.
@@ -177,8 +201,8 @@ establecer_url_ia() {
 }
 
 AVISO_DOMINIO="Dominio no válido. Escríbalo como ia.su-dominio.com o https://ia.su-dominio.com."
-URL_ANTERIOR="$(ia_anterior url)"
-[[ "$LICENCIA_INDICADA" == 1 ]] || LICENCIA="$(ia_anterior licencia)"
+URL_ANTERIOR="$(anterior ia url)"
+[[ "$LICENCIA_INDICADA" == 1 ]] || LICENCIA="$(anterior ia licencia)"
 
 if [[ "$URL_IA_INDICADA" == 1 ]]; then
     establecer_url_ia "$URL_IA" || { echo "ERROR: --url-ia: $AVISO_DOMINIO" >&2; exit 1; }
@@ -308,6 +332,9 @@ else
 [base_de_datos]
 motor = sqlite
 FIN
+    if [[ -n "$RUTA_SQLITE" ]]; then
+        echo "ruta = $RUTA_SQLITE" >> "$PREFIJO/config.ini"
+    fi
 fi
 
 # --- servidor de IA y licencia -------------------------------------------------
@@ -374,7 +401,7 @@ if [[ -f "$PREFIJO/manual.html" ]]; then
     echo "  Manual:        $PREFIJO/manual.html"
 fi
 if [[ "$USO" == "personal" ]]; then
-    echo "  Datos:         ~/.relieve/datos.db (SQLite)"
+    echo "  Datos:         ${RUTA_SQLITE:-~/.relieve/datos.db} (SQLite)"
 else
     echo "  Datos:         servidor MariaDB $HOST:$PUERTO, base $NOMBRE"
 fi

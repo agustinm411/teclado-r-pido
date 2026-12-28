@@ -65,6 +65,48 @@ pub fn es_dictable(c: char) -> bool {
     c.is_alphabetic() || es_digito(c) || nombre_signo(c).is_some()
 }
 
+/// Indica si el carácter se puede escribir con un teclado en español.
+pub fn es_escribible(c: char) -> bool {
+    es_dictable(c) || "€[]{}|~^`´¨°·¬£¢".contains(c)
+}
+
+/// Cambia lo que ponen los procesadores de texto y las páginas web por lo que
+/// se escribe con el teclado: comillas curvas, rayas, puntos suspensivos,
+/// espacios especiales, saltos de línea de Windows y tildes separadas de su
+/// letra. Con ellos, quien practica no podría pasar de ese carácter.
+pub fn normalizar_contenido(texto: &str) -> String {
+    let mut limpio = String::with_capacity(texto.len());
+    for c in texto.replace("\r\n", "\n").nfc() {
+        match c {
+            '“' | '”' | '„' | '‟' | '«' | '»' | '″' => limpio.push('"'),
+            '‘' | '’' | '‚' | '‛' | '‹' | '›' | '′' => limpio.push('\''),
+            '‐'..='―' | '−' | '•' => limpio.push('-'),
+            '…' => limpio.push_str("..."),
+            'ﬁ' => limpio.push_str("fi"),
+            'ﬂ' => limpio.push_str("fl"),
+            '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}' => limpio.push('\n'),
+            // Invisibles: guion opcional, espacios de ancho cero, marcas de
+            // dirección y BOM.
+            '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}' | '\u{feff}' => {}
+            c if c.is_whitespace() && !matches!(c, '\n' | '\t') => limpio.push(' '),
+            c => limpio.push(c),
+        }
+    }
+    limpio
+}
+
+/// Caracteres del contenido, ya normalizado, que no se pueden escribir, sin
+/// repetir.
+pub fn no_escribibles(texto: &str) -> Vec<char> {
+    let mut raros: Vec<char> = Vec::new();
+    for c in normalizar_contenido(texto).chars().filter(|c| !es_escribible(*c)) {
+        if !raros.contains(&c) {
+            raros.push(c);
+        }
+    }
+    raros
+}
+
 /// Nombre inequívoco de un carácter: «b mayúscula», «u con diéresis».
 pub fn nombre_caracter(c: char) -> String {
     if let Some(nombre) = nombre_signo(c) {

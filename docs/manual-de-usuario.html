@@ -110,11 +110,12 @@ instala así:</p>
 <p>La opción <code>--ayuda</code> del instalador muestra cómo instalar sin preguntas.</p>
 <h3 id="actualizar-o-reinstalar">Actualizar o reinstalar</h3>
 <p>Cierra Relieve y ejecuta el instalador nuevo. Se conservan los usuarios, los
-ejercicios y el progreso, y el instalador te propone el dominio y la licencia de
-IA que ya tenías.</p>
-<p>El tipo de uso y los datos de MariaDB <strong>no</strong> se recuerdan: vuelve a indicarlos.
-Si te equivocas de tipo de uso, no verás tus usuarios. No se han borrado:
-reinstala con el tipo correcto.</p>
+ejercicios y el progreso. El instalador te propone el tipo de uso, los datos de
+MariaDB, el dominio y la licencia de IA que ya tenías: acéptalos si no quieres
+cambiar nada.</p>
+<p>Si cambias el tipo de uso, no verás tus usuarios. No se han borrado: reinstala
+con el tipo anterior. La configuración previa queda en <code>config.ini.anterior</code>,
+dentro de la carpeta de instalación.</p>
 <h2 id="3-primeros-pasos">3. Primeros pasos</h2>
 <p>Al abrir Relieve, el foco está en el campo <strong>Nombre</strong>. Con Tab pasas de un campo
 a otro.</p>
@@ -124,14 +125,33 @@ a otro.</p>
 <li>Escribe tu nombre de usuario en <strong>Nombre</strong>.</li>
 <li>Escribe una contraseña de al menos 6 caracteres en <strong>Contraseña</strong>.</li>
 <li>Pulsa <strong>Crear perfil autónomo</strong> o <strong>Crear cuenta de profesor</strong>.</li>
-<li>Cierra el aviso con Enter.</li>
+<li>Relieve muestra y deletrea tu <strong>código de recuperación</strong>. Guárdalo en un lugar
+seguro y pulsa Enter.</li>
 </ol>
 <p>Resultado: entras directamente en tu cuenta.</p>
 <p>Si ya existe un profesor, Relieve pide el nombre y la contraseña de un profesor
 registrado para autorizar la cuenta nueva. Así un alumno no puede darse de alta
 como profesor.</p>
-<p><strong>Guarda bien tu contraseña.</strong> El profesor puede cambiar la de sus alumnos, pero
-la aplicación no permite recuperar la de un profesor o un autónomo.</p>
+<p><strong>Guarda bien el código de recuperación.</strong> Es la única forma de entrar si olvidas
+tu contraseña, y no se puede volver a ver.</p>
+<h3 id="cambiar-tu-contraseña">Cambiar tu contraseña</h3>
+<p>Solo para profesores y autónomos. La de un alumno la cambia su profesor.</p>
+<ol>
+<li>En el menú <strong>Opciones</strong>, elige <strong>Cambiar contraseña</strong>.</li>
+<li>Escribe la contraseña actual y dos veces la nueva.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+</ol>
+<h3 id="recuperar-tu-cuenta-si-olvidas-la-contraseña">Recuperar tu cuenta si olvidas la contraseña</h3>
+<ol>
+<li>En la pantalla de inicio, pulsa <strong>Olvidé mi contraseña</strong>.</li>
+<li>Escribe tu nombre, el código de recuperación y dos veces la contraseña nueva.
+En el código dan igual los guiones y las mayúsculas.</li>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+<li>Guarda el código nuevo que aparece: el que usaste ya no sirve.</li>
+</ol>
+<p>Resultado: entras directamente en tu cuenta.</p>
+<p>Si perdiste el código o tu cuenta es de una versión anterior, crea uno mientras
+aún puedas entrar: menú <strong>Opciones</strong>, <strong>Código de recuperación</strong>.</p>
 <h3 id="iniciar-y-cerrar-sesión">Iniciar y cerrar sesión</h3>
 <ol>
 <li>Escribe tu nombre y tu contraseña.</li>
@@ -173,7 +193,7 @@ que borrar nada: escribe el carácter correcto y continúa.</li>
 <li><strong>Ctrl+H</strong> activa o quita el alto contraste, con letra amarilla sobre fondo
 negro.</li>
 </ul>
-<p>Estos cambios duran solo esa práctica.</p>
+<p>Relieve los recuerda para tus próximas prácticas.</p>
 <h3 id="entender-el-resultado">Entender el resultado</h3>
 <ul>
 <li><strong>Palabras por minuto (PPM)</strong>: la velocidad. Cada 5 caracteres correctos
@@ -283,6 +303,9 @@ Relieve ya trae 9, repartidos en 6 niveles.</p>
 práctica.</li>
 <li>Pulsa <strong>Aceptar</strong>.</li>
 </ol>
+<p>Si pegas un texto, Relieve cambia las comillas curvas, las rayas y los puntos
+suspensivos por los del teclado. Si queda algo que no se puede escribir, como un
+emoji, te dice qué es para que lo quites.</p>
 <p>Resultado: el ejercicio aparece en la lista. Los alumnos del profesor lo ven si
 su nivel es igual o superior al nivel inicial de cada uno.</p>
 <h3 id="elegir-cómo-se-dicta-un-ejercicio">Elegir cómo se dicta un ejercicio</h3>
@@ -305,10 +328,12 @@ interrogación o exclamación.</li>
 </ol>
 <p><strong>Advertencias:</strong></p>
 <ul>
-<li>Al eliminar un ejercicio se borra también el historial de quienes lo
+<li>Al eliminar un ejercicio tuyo se borra también el historial de quienes lo
 practicaron. No se puede deshacer.</li>
-<li>Los ejercicios que trae Relieve son comunes a toda la instalación. Si los
-cambias o eliminas, afectas también a los demás profesores y a sus alumnos.</li>
+<li>Si modificas un ejercicio de los que trae Relieve, se crea una copia tuya, que
+ven también tus alumnos con su progreso. Si lo eliminas, deja de aparecer solo
+para ti y para ellos, y se conserva el historial. Los demás profesores no notan
+ningún cambio.</li>
 </ul>
 <h3 id="exportar-ejercicios">Exportar ejercicios</h3>
 <p>Sirve para llevarlos a otro equipo o dárselos a otro profesor.</p>
@@ -513,6 +538,8 @@ reutiliza textos ya generados cuando tiene suficientes para la misma petición.<
 como NVDA, JAWS, Narrador y Orca. Tiene además voz propia, así que a veces oirás
 las dos. Si se pisan durante la práctica, puedes silenciar la voz de tu lector.
 En NVDA, la tecla NVDA+S cambia el modo de voz.</p>
+<p>Para abrir este manual desde Relieve, elige <strong>Manual de usuario</strong> en el menú
+<strong>Ayuda</strong>.</p>
 <h2 id="11-respaldar-tus-datos">11. Respaldar tus datos</h2>
 <p>En el uso personal, tus usuarios, ejercicios y progreso están en un solo archivo:</p>
 <ul>
@@ -538,7 +565,8 @@ idioma, apartado de voz.</li>
 </ul>
 <h3 id="dice-credenciales-incorrectas">Dice «Credenciales incorrectas»</h3>
 <p>Revisa el nombre, la contraseña y la tecla Bloq Mayús. Si eres alumno, pide a tu
-profesor que te cambie la contraseña.</p>
+profesor que te cambie la contraseña. Si eres profesor o autónomo, consulta
+<a href="#recuperar-tu-cuenta-si-olvidas-la-contraseña">Recuperar tu cuenta</a>.</p>
 <h3 id="no-aparece-crear-perfil-autónomo">No aparece «Crear perfil autónomo»</h3>
 <p>La instalación es institucional. Pide a tu profesor una cuenta de alumno.</p>
 <h3 id="falta-una-lección-en-la-lista">Falta una lección en la lista</h3>

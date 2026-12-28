@@ -13,7 +13,7 @@ use crate::modelos::configuracion::{CambiosConfiguracion, ConfiguracionAlumno, M
 use crate::modelos::lecciones::Leccion;
 use crate::modelos::sesiones::ModeloSesiones;
 use crate::servicios::ia::GeneradorIa;
-use crate::servicios::lectura::{describir_detallado, nombrar};
+use crate::servicios::lectura::{describir_detallado, es_escribible, nombrar, normalizar_contenido};
 use crate::servicios::voz::ServicioVoz;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,7 +117,10 @@ pub struct EstadoPractica {
 }
 
 impl EstadoPractica {
-    fn nuevo(leccion: Leccion) -> Self {
+    fn nuevo(mut leccion: Leccion) -> Self {
+        // Los ejercicios guardados con versiones anteriores pueden tener
+        // caracteres imposibles de escribir: se cambian o se descartan.
+        leccion.contenido = normalizar_contenido(&leccion.contenido).chars().filter(|c| es_escribible(*c)).collect();
         EstadoPractica {
             contenido: leccion.contenido.chars().collect(),
             leccion,

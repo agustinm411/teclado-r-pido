@@ -49,13 +49,18 @@ Name: "{autodesktop}\{#NombreApp}"; Filename: "{app}\{#NombreCorto}.exe"; Tasks:
 Name: "iconoescritorio"; Description: "Crear un icono en el escritorio"; GroupDescription: "Iconos adicionales:"
 
 [Code]
+function MultiByteToWideChar(CodePage: LongWord; Flags: LongWord;
+  const Origen: AnsiString; LargoOrigen: Integer; Destino: String;
+  LargoDestino: Integer): Integer;
+  external 'MultiByteToWideChar@kernel32.dll stdcall';
+
 var
   PaginaUso: TInputOptionWizardPage;
   PaginaBD: TInputQueryWizardPage;
   PaginaDominio: TInputQueryWizardPage;
   PaginaLicencia: TInputQueryWizardPage;
   { Valores de una instalación anterior y carpeta de la que se leyeron. }
-  CarpetaLeida, UrlAnterior: String;
+  CarpetaLeida, UrlAnterior, RutaSqlite: String;
 
 procedure InitializeWizard;
 begin
@@ -105,21 +110,93 @@ begin
   PaginaLicencia.Values[0] := '';
 end;
 
-{ Al reinstalar, propone el dominio y la licencia de IA que ya había. }
+{ Líneas del archivo, en UTF-8 con o sin marca inicial. Las funciones
+  de Inno Setup para leer .ini lo tomarían por ANSI y estropearían una
+  contraseña con eñe o tildes. }
+procedure LeerUtf8(Archivo: String; Lineas: TStringList);
+var
+  Bytes: AnsiString;
+  Texto: String;
+  Largo: Integer;
+begin
+  Lineas.Clear;
+  if not LoadStringFromFile(Archivo, Bytes) or (Length(Bytes) = 0) then
+    Exit;
+  { 8 = MB_ERR_INVALID_CHARS: devuelve 0 si no es UTF-8. }
+  Largo := MultiByteToWideChar(65001, 8, Bytes, Length(Bytes), '', 0);
+  if Largo > 0 then
+  begin
+    SetLength(Texto, Largo);
+    MultiByteToWideChar(65001, 8, Bytes, Length(Bytes), Texto, Largo);
+    if Ord(Texto[1]) = $FEFF then
+      Delete(Texto, 1, 1);
+  end
+  else
+    { Los instaladores antiguos escribían ANSI. }
+    Texto := String(Bytes);
+  Lineas.Text := Texto;
+end;
+
+function ValorAnterior(Lineas: TStringList; Seccion, Clave: String): String;
+var
+  I, P: Integer;
+  Linea: String;
+  Dentro: Boolean;
+begin
+  Result := '';
+  Dentro := False;
+  for I := 0 to Lineas.Count - 1 do
+  begin
+    Linea := Trim(Lineas[I]);
+    if Pos('[', Linea) = 1 then
+      Dentro := Pos('[' + Seccion + ']', Linea) = 1
+    else if Dentro then
+    begin
+      P := Pos('=', Linea);
+      if (P > 0) and (CompareText(Trim(Copy(Linea, 1, P - 1)), Clave) = 0) then
+      begin
+        Result := Trim(Copy(Linea, P + 1, Length(Linea)));
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+{ Al reinstalar, propone el tipo de uso, los datos de MariaDB y los de IA que
+  ya había. Así, aceptar todo o actualizar en silencio no cambia nada. }
 procedure ProponerAnteriores;
 var
-  Archivo, Licencia: String;
+  Licencia, Motor: String;
+  Lineas: TStringList;
 begin
   if CompareText(CarpetaLeida, WizardDirValue) = 0 then
     Exit;
   CarpetaLeida := WizardDirValue;
-  Archivo := AddBackslash(CarpetaLeida) + 'config.ini';
-  UrlAnterior := Trim(GetIniString('ia', 'url', '', Archivo));
-  if UrlAnterior <> '' then
-    PaginaDominio.Values[0] := UrlAnterior;
-  Licencia := Trim(GetIniString('ia', 'licencia', '', Archivo));
-  if Licencia <> '' then
-    PaginaLicencia.Values[0] := Licencia;
+  Lineas := TStringList.Create;
+  try
+    LeerUtf8(AddBackslash(CarpetaLeida) + 'config.ini', Lineas);
+    RutaSqlite := ValorAnterior(Lineas, 'base_de_datos', 'ruta');
+    Motor := Lowercase(ValorAnterior(Lineas, 'base_de_datos', 'motor'));
+    if Motor = 'sqlite' then
+      PaginaUso.SelectedValueIndex := 0
+    else if Motor = 'mariadb' then
+    begin
+      PaginaUso.SelectedValueIndex := 1;
+      PaginaBD.Values[0] := ValorAnterior(Lineas, 'base_de_datos', 'host');
+      PaginaBD.Values[1] := ValorAnterior(Lineas, 'base_de_datos', 'puerto');
+      PaginaBD.Values[2] := ValorAnterior(Lineas, 'base_de_datos', 'usuario');
+      PaginaBD.Values[3] := ValorAnterior(Lineas, 'base_de_datos', 'contrasena');
+      PaginaBD.Values[4] := ValorAnterior(Lineas, 'base_de_datos', 'nombre');
+    end;
+    UrlAnterior := ValorAnterior(Lineas, 'ia', 'url');
+    if UrlAnterior <> '' then
+      PaginaDominio.Values[0] := UrlAnterior;
+    Licencia := ValorAnterior(Lineas, 'ia', 'licencia');
+    if Licencia <> '' then
+      PaginaLicencia.Values[0] := Licencia;
+  finally
+    Lineas.Free;
+  end;
 end;
 
 function EsAlfanumerico(C: Char): Boolean;
@@ -235,7 +312,7 @@ end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  if PageID = PaginaDominio.ID then
+  if PageID = PaginaUso.ID then
     ProponerAnteriores;
   { La página de MariaDB solo aparece en el uso institucional, y la de la
     licencia de IA, si hay dominio. }
@@ -273,7 +350,11 @@ begin
         Config.Add('nombre = ' + PaginaBD.Values[4]);
       end
       else
+      begin
         Config.Add('motor = sqlite');
+        if RutaSqlite <> '' then
+          Config.Add('ruta = ' + RutaSqlite);
+      end;
       Config.Add('');
       Config.Add('; Funciones de inteligencia artificial (servidor de IA de Relieve).');
       Config.Add('[ia]');
@@ -285,6 +366,10 @@ begin
         Config.Add('licencia = ' + LicenciaNormalizada)
       else
         Config.Add('; licencia = REL-... (o introdúzcala desde el menú Opciones)');
+      { La configuración anterior se conserva por si hay que recuperar algo. }
+      if FileExists(ExpandConstant('{app}\config.ini')) then
+        FileCopy(ExpandConstant('{app}\config.ini'),
+                 ExpandConstant('{app}\config.ini.anterior'), False);
       { En UTF-8: SaveToFile escribe ANSI y la aplicación lee UTF-8, así que
         una contraseña con eñe o tildes se leía mal. }
       if not SaveStringsToUTF8File(ExpandConstant('{app}\config.ini'),

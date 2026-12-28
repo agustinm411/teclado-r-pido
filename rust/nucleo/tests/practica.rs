@@ -297,3 +297,16 @@ fn mensaje_motivacional() {
         assert_eq!(ia.llamadas.lock().unwrap().len(), usize::from(esperado));
     }
 }
+
+#[test]
+fn un_ejercicio_antiguo_con_caracteres_raros_se_puede_terminar() {
+    let e = Entorno::nuevo();
+    let juan = e.juan();
+    // Se guarda sin pasar por el controlador, como en versiones anteriores.
+    let l = e.crear_leccion("raro", "a…\r\n🚀“b”", "");
+    let mut p = e.practica(&l, juan.id, Default::default());
+    for c in "a...\n\"b\"".chars() {
+        assert!(p.procesar_tecla(c).correcto, "{c:?}");
+    }
+    assert!(p.estado().terminada);
+}

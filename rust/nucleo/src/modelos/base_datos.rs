@@ -109,15 +109,23 @@ pub fn leer_config_de(rutas: &[PathBuf], seccion: &str) -> Seccion {
 fn puerto_valido(valor: &str) -> Resultado<u16> {
     valor.trim().parse().ok().filter(|p| *p != 0).ok_or_else(|| {
         Error::BaseDatos(format!(
-            "El puerto de MariaDB no es válido: «{valor}». Indique un número entre 1 y 65535 en config.ini o en \
+            "El puerto de MariaDB no es válido: «{valor}». Indica un número entre 1 y 65535 en config.ini o en \
              RELIEVE_BD_PUERTO."
         ))
     })
 }
 
 /// Orden de importación hacia MariaDB: respeta las claves foráneas.
-const TABLAS: [&str; 7] =
-    ["usuarios", "lecciones", "configuracion_alumno", "sesiones", "preferencias", "cache_ia", "logros"];
+const TABLAS: [&str; 8] = [
+    "usuarios",
+    "lecciones",
+    "lecciones_ocultas",
+    "configuracion_alumno",
+    "sesiones",
+    "preferencias",
+    "cache_ia",
+    "logros",
+];
 
 /// Lecciones efímeras: los ejercicios rápidos con IA de alumnos y autónomos,
 /// que no se listan. Antes de existir la columna, todo lo que no había creado
@@ -128,7 +136,7 @@ const MARCAR_EFIMERAS: &str =
 
 /// Columnas añadidas después de la primera versión: tabla, columna y tipo en
 /// cada motor.
-const COLUMNAS_NUEVAS: [(&str, &str, &str, &str); 7] = [
+const COLUMNAS_NUEVAS: [(&str, &str, &str, &str); 9] = [
     ("usuarios", "ia_habilitada", "INTEGER NOT NULL DEFAULT 0", "TINYINT(1) NOT NULL DEFAULT 0"),
     ("usuarios", "motivacion_ia", "INTEGER NOT NULL DEFAULT 0", "TINYINT(1) NOT NULL DEFAULT 0"),
     ("usuarios", "dictado_detallado", "INTEGER NOT NULL DEFAULT 0", "TINYINT(1) NOT NULL DEFAULT 0"),
@@ -141,6 +149,8 @@ const COLUMNAS_NUEVAS: [(&str, &str, &str, &str); 7] = [
     ),
     ("lecciones", "instrucciones", "TEXT", "TEXT"),
     ("lecciones", "efimera", "INTEGER NOT NULL DEFAULT 0", "TINYINT(1) NOT NULL DEFAULT 0"),
+    ("lecciones", "origen_id", "INTEGER", "INT NULL"),
+    ("usuarios", "recuperacion", "TEXT", "TEXT"),
 ];
 
 impl BaseDatos {
@@ -155,7 +165,7 @@ impl BaseDatos {
             "sqlite" => Self::abrir_sqlite(opciones, config),
             "mariadb" => Self::abrir_mariadb(opciones, config),
             otro => Err(Error::BaseDatos(format!(
-                "Motor de base de datos desconocido: «{otro}». Use 'sqlite' (uso personal) o 'mariadb' (uso \
+                "Motor de base de datos desconocido: «{otro}». Usa 'sqlite' (uso personal) o 'mariadb' (uso \
                  institucional)."
             ))),
         }
@@ -268,15 +278,15 @@ impl BaseDatos {
         let conexion = conectar().map_err(|e| {
             Error::BaseDatos(format!(
                 "No se pudo conectar con el servidor MariaDB en {host}:{puerto} (usuario {usuario}, base {nombre}): \
-                 {e}. Compruebe que el servidor está en marcha y que los datos de conexión del archivo config.ini (o \
+                 {e}. Comprueba que el servidor está en marcha y que los datos de conexión del archivo config.ini (o \
                  de las variables de entorno RELIEVE_BD_*) son correctos."
             ))
         })?;
         let bd = BaseDatos { conexion, motor: Motor::Mariadb, nombre };
         bd.preparar_mariadb().map_err(|e| {
             Error::BaseDatos(format!(
-                "No se pudo preparar la base {} en MariaDB: {e}. Compruebe que el usuario tiene permiso para crear \
-                 tablas o pida al administrador que las cree.",
+                "No se pudo preparar la base {} en MariaDB: {e}. Comprueba que el usuario tiene permiso para crear \
+                 tablas o pide al administrador que las cree.",
                 bd.nombre
             ))
         })?;

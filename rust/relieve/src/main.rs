@@ -6,6 +6,7 @@ mod accesibilidad;
 mod alumno;
 mod criterios;
 mod cuaderno;
+mod cuentas;
 mod ejercicios;
 mod interfaz;
 mod login;

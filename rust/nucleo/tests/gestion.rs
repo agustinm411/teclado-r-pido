@@ -5,7 +5,7 @@ mod comun;
 use relieve_nucleo::controladores::auth::ControladorAuth;
 use relieve_nucleo::controladores::ejercicios::GestionEjercicios;
 use relieve_nucleo::controladores::practica::{OpcionesPractica, TipoEjercicio, detectar_tipo};
-use relieve_nucleo::modelos::configuracion::CambiosConfiguracion;
+use relieve_nucleo::modelos::configuracion::{CambiosConfiguracion, Criterios};
 use relieve_nucleo::modelos::lecciones::CambiosLeccion;
 use comun::*;
 
@@ -250,9 +250,12 @@ fn el_profesor_gestiona_sus_ejercicios_y_los_del_sistema() {
     ));
     let cambios = CambiosLeccion { contenido: Some("nuevo contenido".into()), ..Default::default() };
     ctrl.actualizar_ejercicio(sistema.id, cambios).unwrap();
-    assert_eq!(e.lecciones.buscar(sistema.id).unwrap().unwrap().contenido, "nuevo contenido");
-    ctrl.eliminar_ejercicio(sistema.id).unwrap();
-    assert!(e.lecciones.buscar(sistema.id).unwrap().is_none());
+    // El original queda como estaba: el profesor recibe su propia copia.
+    assert_eq!(e.lecciones.buscar(sistema.id).unwrap().unwrap(), sistema);
+    let copia = ctrl.listar_ejercicios().unwrap().remove(0);
+    assert_eq!((copia.contenido.as_str(), copia.creada_por), ("nuevo contenido", Some(juan.id)));
+    ctrl.eliminar_ejercicio(copia.id).unwrap();
+    assert!(e.lecciones.buscar(copia.id).unwrap().is_none());
 }
 
 #[test]
@@ -460,4 +463,141 @@ fn el_avance_del_autonomo_sigue_su_lista() {
     teclear(&mut p, "ola");
     assert!(p.estado().superada);
     assert!(ctrl.lecciones_disponibles().unwrap().contains(&segunda));
+}
+
+// --- ejercicios comunes: lo que cambia un profesor no afecta a los demás ---------------
+
+#[test]
+fn cambiar_un_ejercicio_comun_solo_afecta_a_quien_lo_cambia() {
+    let e = Entorno::nuevo();
+    let (juan, maria) = (e.juan(), e.maria());
+    let (ctrl, otra) = (e.profesor(&juan, None), e.profesor(&maria, None));
+    let beto = ctrl.crear_alumno("beto", "1234", 1).unwrap();
+    let lia = otra.crear_alumno("lia", "1234", 1).unwrap();
+    let antes = otra.listar_ejercicios().unwrap();
+    let comun = antes[1].clone();
+    for alumno in [&beto, &lia] {
+        e.sesiones.registrar(alumno.id, comun.id, 20.0, 95.0, 10.0, true).unwrap();
+    }
+    let criterios = Criterios { ppm_minimo: 33, ..Default::default() };
+    let cambios = CambiosConfiguracion { criterios: Some(criterios), ..Default::default() };
+    ctrl.cambiar_criterios(beto.id, comun.id, cambios).unwrap();
+
+    // Aceptar el editor sin cambiar nada no crea una copia.
+    let iguales = CambiosLeccion { nombre: Some(comun.nombre.clone()), ..Default::default() };
+    ctrl.actualizar_ejercicio(comun.id, iguales).unwrap();
+    assert_eq!(ctrl.listar_ejercicios().unwrap(), antes);
+
+    let cambios = CambiosLeccion { nombre: Some("Mi versión".into()), ..Default::default() };
+    ctrl.actualizar_ejercicio(comun.id, cambios).unwrap();
+    let mios = ctrl.listar_ejercicios().unwrap();
+    // La copia ocupa el sitio del original.
+    assert_eq!((mios.len(), mios[1].nombre.as_str()), (antes.len(), "Mi versión"));
+    assert_eq!((mios[1].creada_por, mios[1].contenido.as_str()), (Some(juan.id), comun.contenido.as_str()));
+    assert_eq!(otra.listar_ejercicios().unwrap(), antes);
+
+    // El alumno sigue con su progreso y sus criterios; la alumna de la otra
+    // profesora, con el original.
+    let nombres = |l: Vec<relieve_nucleo::modelos::lecciones::Leccion>| l.into_iter().map(|l| l.nombre).collect::<Vec<_>>();
+    assert!(nombres(e.alumno(&beto, None).lecciones_disponibles().unwrap()).contains(&"Mi versión".to_string()));
+    assert_eq!(e.alumno(&lia, None).lecciones_disponibles().unwrap(), antes);
+    assert_eq!(e.config.obtener_o_crear(beto.id, mios[1].id).unwrap().ppm_minimo, 33);
+    assert!(e.sesiones.ha_aprobado(beto.id, mios[1].id).unwrap());
+    assert!(e.sesiones.ha_aprobado(lia.id, comun.id).unwrap());
+
+    // Eliminar la copia no devuelve el original ni afecta a la otra profesora.
+    ctrl.eliminar_ejercicio(mios[1].id).unwrap();
+    assert_eq!(ctrl.listar_ejercicios().unwrap().len(), antes.len() - 1);
+    assert_eq!(otra.listar_ejercicios().unwrap(), antes);
+}
+
+#[test]
+fn quitar_un_ejercicio_comun_solo_lo_oculta_a_quien_lo_quita() {
+    let e = Entorno::nuevo();
+    let (juan, maria) = (e.juan(), e.maria());
+    let (ctrl, otra) = (e.profesor(&juan, None), e.profesor(&maria, None));
+    let (beto, lia) = (ctrl.crear_alumno("beto", "1234", 1).unwrap(), otra.crear_alumno("lia", "1234", 1).unwrap());
+    let comunes = otra.listar_ejercicios().unwrap();
+    for alumno in [&beto, &lia] {
+        e.sesiones.registrar(alumno.id, comunes[0].id, 20.0, 95.0, 10.0, true).unwrap();
+    }
+    ctrl.eliminar_ejercicio(comunes[0].id).unwrap();
+    assert_eq!(ctrl.listar_ejercicios().unwrap(), comunes[1..]);
+    assert_eq!(e.alumno(&beto, None).lecciones_disponibles().unwrap(), comunes[1..]);
+    assert_eq!(otra.listar_ejercicios().unwrap(), comunes);
+    assert_eq!(e.alumno(&lia, None).lecciones_disponibles().unwrap(), comunes);
+    // Nadie pierde su historial.
+    assert_eq!(e.sesiones.historial(beto.id, 9).unwrap().len(), 1);
+    assert_eq!(e.sesiones.historial(lia.id, 9).unwrap().len(), 1);
+    // Aunque los quite todos, no se vuelven a crear.
+    for l in ctrl.listar_ejercicios().unwrap() {
+        ctrl.eliminar_ejercicio(l.id).unwrap();
+    }
+    e.lecciones.inicializar().unwrap();
+    assert!(ctrl.listar_ejercicios().unwrap().is_empty());
+    assert_eq!(otra.listar_ejercicios().unwrap(), comunes);
+}
+
+// --- texto que se puede escribir ------------------------------------------------------
+
+#[test]
+fn el_texto_pegado_se_adapta_al_teclado() {
+    let e = Entorno::nuevo();
+    let ctrl = e.profesor(&e.juan(), None);
+    let pegado = "\u{feff}“Hola”\u{a0}–\u{200b} l’a…\r\nn\u{303}u [5 €]";
+    let limpio = "\"Hola\" - l'a...\nñu [5 €]";
+    let l = ctrl.crear_ejercicio(ejercicio(1, "Pegado", pegado, "")).unwrap();
+    assert_eq!(l.contenido, limpio);
+    let cambios = CambiosLeccion { contenido: Some(pegado.into()), ..Default::default() };
+    ctrl.actualizar_ejercicio(l.id, cambios).unwrap();
+    assert_eq!(e.lecciones.buscar(l.id).unwrap().unwrap().contenido, limpio);
+
+    let error = ctrl.crear_ejercicio(ejercicio(1, "Emoji", "hola 🚀 ☺ 🚀", "")).unwrap_err().to_string();
+    assert!(error.contains("teclado: 🚀 ☺."), "{error}");
+    let ruta = e.carpeta.path().join("raro.json");
+    let total = ctrl.listar_ejercicios().unwrap().len();
+    let datos = r#"{"formato": "relieve-ejercicios", "ejercicios": [{"nivel": 1, "nombre": "Bien", "contenido": "sol"},
+                   {"nivel": 1, "nombre": "Mal", "contenido": "a ☺"}]}"#;
+    std::fs::write(&ruta, datos).unwrap();
+    let error = ctrl.importar_ejercicios(&ruta).unwrap_err().to_string();
+    assert!(error.starts_with("Ejercicio 2, «Mal»"), "{error}");
+    assert_eq!(ctrl.listar_ejercicios().unwrap().len(), total);
+}
+
+// --- contraseñas ----------------------------------------------------------------------
+
+#[test]
+fn profesor_y_autonomo_cambian_su_contrasena() {
+    let e = Entorno::nuevo();
+    let juan = e.juan();
+    assert!(es_valor(e.auth.cambiar_contrasena(&juan, "mala", "nuevaclave")));
+    assert!(es_valor(e.auth.cambiar_contrasena(&juan, "claveprof", "corta")));
+    e.auth.cambiar_contrasena(&juan, "claveprof", "nuevaclave").unwrap();
+    assert!(e.auth.iniciar_sesion("juan", "claveprof").is_err());
+    e.auth.iniciar_sesion("juan", "nuevaclave").unwrap();
+    let beto = e.profesor(&juan, None).crear_alumno("beto", "1234", 1).unwrap();
+    assert!(es_permiso(e.auth.cambiar_contrasena(&beto, "1234", "nuevaclave")));
+    assert!(es_permiso(e.auth.crear_codigo_recuperacion(&beto, "1234")));
+}
+
+#[test]
+fn la_cuenta_se_recupera_con_el_codigo_una_sola_vez() {
+    let e = Entorno::nuevo();
+    let juan = e.juan();
+    // Sin código creado, ninguno vale.
+    assert!(es_valor(e.auth.recuperar_cuenta("juan", "", "nuevaclave")));
+    assert!(es_valor(e.auth.crear_codigo_recuperacion(&juan, "mala")));
+    let viejo = e.auth.crear_codigo_recuperacion(&juan, "claveprof").unwrap();
+    let codigo = e.auth.crear_codigo_recuperacion(&juan, "claveprof").unwrap();
+    assert_eq!(codigo.len(), 19);
+    assert!(es_valor(e.auth.recuperar_cuenta("juan", &viejo, "nuevaclave")));
+    assert!(es_valor(e.auth.recuperar_cuenta("otro", &codigo, "nuevaclave")));
+    // Una contraseña corta no gasta el código.
+    assert!(es_valor(e.auth.recuperar_cuenta("juan", &codigo, "abc")));
+    let escrito = codigo.replace('-', " ").to_lowercase();
+    let (usuario, siguiente) = e.auth.recuperar_cuenta(" juan ", &escrito, "nuevaclave").unwrap();
+    assert_eq!(usuario.id, juan.id);
+    e.auth.iniciar_sesion("juan", "nuevaclave").unwrap();
+    assert!(es_valor(e.auth.recuperar_cuenta("juan", &codigo, "otraclave")));
+    e.auth.recuperar_cuenta("juan", &siguiente, "otraclave").unwrap();
 }

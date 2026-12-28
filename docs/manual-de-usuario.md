@@ -101,12 +101,13 @@ La opción `--ayuda` del instalador muestra cómo instalar sin preguntas.
 ### Actualizar o reinstalar
 
 Cierra Relieve y ejecuta el instalador nuevo. Se conservan los usuarios, los
-ejercicios y el progreso, y el instalador te propone el dominio y la licencia de
-IA que ya tenías.
+ejercicios y el progreso. El instalador te propone el tipo de uso, los datos de
+MariaDB, el dominio y la licencia de IA que ya tenías: acéptalos si no quieres
+cambiar nada.
 
-El tipo de uso y los datos de MariaDB **no** se recuerdan: vuelve a indicarlos.
-Si te equivocas de tipo de uso, no verás tus usuarios. No se han borrado:
-reinstala con el tipo correcto.
+Si cambias el tipo de uso, no verás tus usuarios. No se han borrado: reinstala
+con el tipo anterior. La configuración previa queda en `config.ini.anterior`,
+dentro de la carpeta de instalación.
 
 ## 3. Primeros pasos
 
@@ -120,7 +121,8 @@ Los alumnos no crean su cuenta: se la da su profesor.
 1. Escribe tu nombre de usuario en **Nombre**.
 2. Escribe una contraseña de al menos 6 caracteres en **Contraseña**.
 3. Pulsa **Crear perfil autónomo** o **Crear cuenta de profesor**.
-4. Cierra el aviso con Enter.
+4. Relieve muestra y deletrea tu **código de recuperación**. Guárdalo en un lugar
+   seguro y pulsa Enter.
 
 Resultado: entras directamente en tu cuenta.
 
@@ -128,8 +130,29 @@ Si ya existe un profesor, Relieve pide el nombre y la contraseña de un profesor
 registrado para autorizar la cuenta nueva. Así un alumno no puede darse de alta
 como profesor.
 
-**Guarda bien tu contraseña.** El profesor puede cambiar la de sus alumnos, pero
-la aplicación no permite recuperar la de un profesor o un autónomo.
+**Guarda bien el código de recuperación.** Es la única forma de entrar si olvidas
+tu contraseña, y no se puede volver a ver.
+
+### Cambiar tu contraseña
+
+Solo para profesores y autónomos. La de un alumno la cambia su profesor.
+
+1. En el menú **Opciones**, elige **Cambiar contraseña**.
+2. Escribe la contraseña actual y dos veces la nueva.
+3. Pulsa **Aceptar**.
+
+### Recuperar tu cuenta si olvidas la contraseña
+
+1. En la pantalla de inicio, pulsa **Olvidé mi contraseña**.
+2. Escribe tu nombre, el código de recuperación y dos veces la contraseña nueva.
+   En el código dan igual los guiones y las mayúsculas.
+3. Pulsa **Aceptar**.
+4. Guarda el código nuevo que aparece: el que usaste ya no sirve.
+
+Resultado: entras directamente en tu cuenta.
+
+Si perdiste el código o tu cuenta es de una versión anterior, crea uno mientras
+aún puedas entrar: menú **Opciones**, **Código de recuperación**.
 
 ### Iniciar y cerrar sesión
 
@@ -176,7 +199,7 @@ Durante la práctica puedes cambiar la letra y los colores:
 - **Ctrl+H** activa o quita el alto contraste, con letra amarilla sobre fondo
   negro.
 
-Estos cambios duran solo esa práctica.
+Relieve los recuerda para tus próximas prácticas.
 
 ### Entender el resultado
 
@@ -301,6 +324,10 @@ Relieve ya trae 9, repartidos en 6 niveles.
    práctica.
 7. Pulsa **Aceptar**.
 
+Si pegas un texto, Relieve cambia las comillas curvas, las rayas y los puntos
+suspensivos por los del teclado. Si queda algo que no se puede escribir, como un
+emoji, te dice qué es para que lo quites.
+
 Resultado: el ejercicio aparece en la lista. Los alumnos del profesor lo ven si
 su nivel es igual o superior al nivel inicial de cada uno.
 
@@ -326,10 +353,12 @@ Por ejemplo, para dictar «casa mesa silla» por palabras, llama al ejercicio
 
 **Advertencias:**
 
-- Al eliminar un ejercicio se borra también el historial de quienes lo
+- Al eliminar un ejercicio tuyo se borra también el historial de quienes lo
   practicaron. No se puede deshacer.
-- Los ejercicios que trae Relieve son comunes a toda la instalación. Si los
-  cambias o eliminas, afectas también a los demás profesores y a sus alumnos.
+- Si modificas un ejercicio de los que trae Relieve, se crea una copia tuya, que
+  ven también tus alumnos con su progreso. Si lo eliminas, deja de aparecer solo
+  para ti y para ellos, y se conserva el historial. Los demás profesores no notan
+  ningún cambio.
 
 ### Exportar ejercicios
 
@@ -483,6 +512,9 @@ como NVDA, JAWS, Narrador y Orca. Tiene además voz propia, así que a veces oir
 las dos. Si se pisan durante la práctica, puedes silenciar la voz de tu lector.
 En NVDA, la tecla NVDA+S cambia el modo de voz.
 
+Para abrir este manual desde Relieve, elige **Manual de usuario** en el menú
+**Ayuda**.
+
 ## 11. Respaldar tus datos
 
 En el uso personal, tus usuarios, ejercicios y progreso están en un solo archivo:
@@ -513,7 +545,8 @@ administra.
 ### Dice «Credenciales incorrectas»
 
 Revisa el nombre, la contraseña y la tecla Bloq Mayús. Si eres alumno, pide a tu
-profesor que te cambie la contraseña.
+profesor que te cambie la contraseña. Si eres profesor o autónomo, consulta
+[Recuperar tu cuenta](#recuperar-tu-cuenta-si-olvidas-la-contraseña).
 
 ### No aparece «Crear perfil autónomo»
 

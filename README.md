@@ -156,8 +156,9 @@ configuran el motor de base de datos según la respuesta; en el uso
 institucional piden además los datos de conexión del servidor MariaDB. Después
 piden el **dominio del servidor de IA**, que se deja en blanco si no se usarán
 las funciones de IA, y, si se indicó, la **licencia de IA** (opcional: se
-puede introducir luego desde el menú Opciones). Al reinstalar proponen el
-dominio y la licencia de IA anteriores. También instalan el **manual de
+puede introducir luego desde el menú Opciones). Al reinstalar proponen los
+valores anteriores (tipo de uso, MariaDB e IA) y guardan la configuración previa
+en `config.ini.anterior`. También instalan el **manual de
 usuario** en HTML, con su acceso en el menú. Tras cambiar el Markdown del manual,
 regenera el HTML con `docs/generar_manual.py`.
 
@@ -168,6 +169,14 @@ regenera el HTML con `docs/generar_manual.py`.
 - **Windows** — `rust/installer/windows/construir.bat` genera el instalador con
   Inno Setup 6. GitHub Actions también lo genera con cada cambio; queda en
   «Artifacts», al final de cada ejecución.
+
+## Contraseñas
+
+Profesores y autónomos cambian la suya en el menú Opciones. Al crear la cuenta
+reciben un **código de recuperación** de un solo uso, del que solo se guarda el
+hash; con «Olvidé mi contraseña» sirve para poner una nueva. Las cuentas de
+versiones anteriores pueden crearlo en el menú Opciones. La contraseña de los
+alumnos la cambia su profesor.
 
 ## Perfiles
 
@@ -184,8 +193,9 @@ regenera el HTML con `docs/generar_manual.py`.
     guardan al marcarlas.
   - *Ejercicios*: lista de ejercicios con «Nuevo» (a mano o con IA),
     «Modificar», «Eliminar», «Importar» y «Exportar»; indica si la IA está
-    disponible y por qué no. Todos los ejercicios de la lista se gestionan
-    igual, vengan con la aplicación o los haya creado el profesor. Los
+    disponible y por qué no. Los que vienen con la aplicación son comunes: al
+    modificar uno se crea una copia del profesor, y al eliminarlo se oculta solo
+    para él y sus alumnos; los demás no notan el cambio. Los
     niveles no tienen tope: asignar a un ejercicio el nivel siguiente al más
     alto crea un nivel nuevo. «Exportar» guarda el ejercicio seleccionado o
     todos en un archivo `.json`; «Importar» los añade desde ese archivo

@@ -10,6 +10,7 @@ use relieve_nucleo::servicios::voz::ServicioVoz;
 use wxdragon::prelude::*;
 
 use crate::accesibilidad::{etiquetar, fuente};
+use crate::cuentas::{mostrar_codigo, recuperar};
 use crate::interfaz::{BORDE, Dialogo, Icono, al, avisar, boton, fila, horizontal, mensaje_error, rejilla, texto, vertical};
 
 pub struct VistaLogin {
@@ -56,7 +57,9 @@ impl VistaLogin {
         let entrar = boton(&panel, "Iniciar sesión", "Iniciar sesión con las credenciales escritas", 14);
         let autonomo = boton(&panel, "Crear perfil autónomo", "Crear un nuevo perfil autónomo", 14);
         let profesor = boton(&panel, "Crear cuenta de profesor", "Crear una cuenta de profesor", 14);
-        for b in [&entrar, &autonomo, &profesor] {
+        let olvidada =
+            boton(&panel, "Olvidé mi contraseña", "Recuperar la cuenta con el código de recuperación", 14);
+        for b in [&entrar, &autonomo, &profesor, &olvidada] {
             botones.add(b, 0, BORDE, 5);
         }
         sizer.add_sizer(&botones, 0, BORDE | SizerFlag::AlignCenterHorizontal, 10);
@@ -72,6 +75,11 @@ impl VistaLogin {
         contrasena.on_text_enter(al(&vista, Self::entrar));
         autonomo.on_click(al(&vista, Self::crear_autonomo));
         profesor.on_click(al(&vista, Self::crear_profesor));
+        olvidada.on_click(al(&vista, |v| {
+            if let Some(usuario) = recuperar(&v.panel, &v.voz, &v.auth) {
+                (v.al_entrar)(usuario);
+            }
+        }));
         vista.voz.decir(
             "¡Hola! Te damos la bienvenida a Relieve. Aquí aprenderás a escribir al tacto, a tu ritmo y sin prisas. \
              Escribe tu nombre y tu contraseña. Con Tab pasas de un campo a otro, y con Enter entras.",
@@ -85,20 +93,25 @@ impl VistaLogin {
 
     fn entrar(self: &Rc<Self>) {
         let resultado = self.auth.iniciar_sesion(&self.nombre.get_value(), &self.contrasena.get_value());
-        self.completar(resultado, None);
-    }
-
-    /// Entra con el usuario obtenido o anuncia el error.
-    fn completar(&self, resultado: Resultado<Usuario>, creado: Option<&str>) {
         match resultado {
-            Ok(usuario) => {
-                if let Some(mensaje) = creado {
-                    self.anunciar(mensaje);
-                }
-                (self.al_entrar)(usuario);
-            }
+            Ok(usuario) => (self.al_entrar)(usuario),
             Err(e) => self.anunciar_error(&e),
         }
+    }
+
+    /// Tras crear la cuenta, muestra su código de recuperación y entra. Si no
+    /// se pudo crear, anuncia el error.
+    fn completar_alta(&self, resultado: Resultado<Usuario>, contrasena: &str, mensaje: &str) {
+        let usuario = match resultado {
+            Ok(usuario) => usuario,
+            Err(e) => return self.anunciar_error(&e),
+        };
+        match self.auth.crear_codigo_recuperacion(&usuario, contrasena) {
+            Ok(codigo) => mostrar_codigo(&self.panel, &self.voz, mensaje, &codigo),
+            // La cuenta ya existe: el código se puede crear luego en Opciones.
+            Err(_) => self.anunciar(mensaje),
+        }
+        (self.al_entrar)(usuario);
     }
 
     fn anunciar_error(&self, error: &Error) {
@@ -124,7 +137,7 @@ impl VistaLogin {
         let aviso = "Escribe tu nombre y tu contraseña antes de crear el perfil.";
         let Some((nombre, contrasena)) = self.credenciales(aviso) else { return };
         let resultado = self.auth.crear_autonomo(&nombre, &contrasena);
-        self.completar(resultado, Some("Perfil autónomo creado. Iniciando sesión."));
+        self.completar_alta(resultado, &contrasena, "Perfil autónomo creado.");
     }
 
     fn crear_profesor(self: &Rc<Self>) {
@@ -140,7 +153,7 @@ impl VistaLogin {
         };
         let autorizante = autorizante.as_ref().map(|(n, c)| (n.as_str(), c.as_str()));
         let resultado = self.auth.crear_profesor(&nombre, &contrasena, autorizante);
-        self.completar(resultado, Some("Cuenta de profesor creada. Iniciando sesión."));
+        self.completar_alta(resultado, &contrasena, "Cuenta de profesor creada.");
     }
 
     /// Pide las credenciales de un profesor existente que autorice el alta.

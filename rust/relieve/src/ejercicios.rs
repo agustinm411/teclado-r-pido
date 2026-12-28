@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use relieve_nucleo::Resultado;
-use relieve_nucleo::controladores::ejercicios::GestionEjercicios;
+use relieve_nucleo::controladores::ejercicios::{GestionEjercicios, aviso_no_escribibles};
 use relieve_nucleo::modelos::lecciones::{CambiosLeccion, Leccion, NuevaLeccion};
 use relieve_nucleo::servicios::ia::EjercicioGenerado;
 use relieve_nucleo::servicios::voz::ServicioVoz;
@@ -167,11 +167,14 @@ impl PaginaEjercicios {
 
     fn eliminar(self: &Rc<Self>) {
         let Some(leccion) = self.seleccionado() else { return };
-        let pregunta = format!(
-            "¿Eliminar el ejercicio {}? Se borrará también el historial de todos los que lo practicaron. Esta \
-             acción no se puede deshacer.",
-            leccion.nombre
-        );
+        // Uno común solo se quita de la lista propia; los demás lo conservan.
+        let consecuencia = if leccion.creada_por.is_some() {
+            "Se borrará también el historial de todos los que lo practicaron."
+        } else {
+            "Viene con Relieve: dejará de aparecer para ti y para tus alumnos, pero no para los demás."
+        };
+        let pregunta =
+            format!("¿Eliminar el ejercicio {}? {consecuencia} Esta acción no se puede deshacer.", leccion.nombre);
         if !confirmar(&self.panel, &pregunta, "Confirmar eliminación") {
             return;
         }
@@ -326,10 +329,14 @@ fn editar_ejercicio(
     let ventana = d.ventana;
     aceptar.on_click(move |evento| {
         let vacio = |campo: &TextCtrl| campo.get_value().trim().is_empty();
+        // Aquí, y no al guardar, para no perder lo escrito.
+        let no_escribible = aviso_no_escribibles(&contenido.get_value());
         let (mensaje, titulo, campo) = if vacio(&nombre) {
             ("Escribe un nombre.", "Falta el nombre", nombre)
         } else if vacio(&contenido) {
             ("Escribe el contenido o genéralo con IA.", "Falta el contenido", contenido)
+        } else if let Some(aviso) = &no_escribible {
+            (aviso.as_str(), "Contenido no válido", contenido)
         } else {
             return;
         };

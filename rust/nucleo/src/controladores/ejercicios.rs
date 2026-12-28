@@ -7,6 +7,7 @@ use crate::error::{Error, Resultado};
 use crate::modelos::lecciones::{CambiosLeccion, Leccion, ModeloLecciones, NuevaLeccion};
 use crate::modelos::usuarios::{TipoUsuario, Usuario};
 use crate::servicios::archivos;
+use crate::servicios::lectura::{no_escribibles, normalizar_contenido};
 use crate::servicios::ia::{EjercicioGenerado, GeneradorIa};
 
 /// Crear, modificar, eliminar, importar, exportar y generar con IA. Lo usa
@@ -41,7 +42,7 @@ pub trait GestionEjercicios: Send + Sync {
         validar(Some(&ejercicio.nombre), Some(&ejercicio.contenido), Some(ejercicio.nivel))?;
         self.lecciones().crear(NuevaLeccion {
             nombre: ejercicio.nombre.trim().into(),
-            contenido: ejercicio.contenido.trim().into(),
+            contenido: contenido_escribible(&ejercicio.contenido)?,
             instrucciones: ejercicio.instrucciones.trim().into(),
             creada_por: Some(propietario.id),
             efimera: false,
@@ -63,15 +64,37 @@ pub trait GestionEjercicios: Send + Sync {
         Ok(leccion)
     }
 
-    fn actualizar_ejercicio(&self, id: i64, cambios: CambiosLeccion) -> Resultado<()> {
-        self.verificar_ejercicio(id)?;
+    /// Un ejercicio común no se toca: quien lo cambia recibe su propia copia,
+    /// que ven también sus alumnos. Los demás siguen con el original.
+    fn actualizar_ejercicio(&self, id: i64, mut cambios: CambiosLeccion) -> Resultado<()> {
+        let leccion = self.verificar_ejercicio(id)?;
         validar(cambios.nombre.as_deref(), cambios.contenido.as_deref(), cambios.nivel)?;
-        self.lecciones().actualizar(id, cambios)
+        if let Some(contenido) = &mut cambios.contenido {
+            *contenido = contenido_escribible(contenido)?;
+        }
+        if leccion.creada_por.is_some() {
+            return self.lecciones().actualizar(id, cambios);
+        }
+        let igual = |nuevo: &Option<String>, actual: &str| nuevo.as_deref().is_none_or(|n| n == actual);
+        let sin_cambios = cambios.nivel.is_none_or(|n| n == leccion.nivel)
+            && igual(&cambios.nombre, &leccion.nombre)
+            && igual(&cambios.contenido, &leccion.contenido)
+            && igual(&cambios.descripcion, &leccion.descripcion)
+            && igual(&cambios.instrucciones, &leccion.instrucciones);
+        if !sin_cambios {
+            self.lecciones().personalizar(&leccion, self.propietario().id, cambios)?;
+        }
+        Ok(())
     }
 
+    /// Elimina un ejercicio propio. Uno común solo se quita de la lista del
+    /// propietario y de sus alumnos.
     fn eliminar_ejercicio(&self, id: i64) -> Resultado<()> {
-        self.verificar_ejercicio(id)?;
-        self.lecciones().eliminar(id)
+        let leccion = self.verificar_ejercicio(id)?;
+        match leccion.creada_por {
+            Some(_) => self.lecciones().eliminar(id),
+            None => self.lecciones().ocultar(id, self.propietario().id),
+        }
     }
 
     /// Guarda ejercicios en un archivo JSON; sin `ids`, todos. Devuelve cuántos.
@@ -94,8 +117,10 @@ pub trait GestionEjercicios: Send + Sync {
         if ejercicios.is_empty() {
             return Err(Error::valor("El archivo no contiene ejercicios."));
         }
-        for e in &mut ejercicios {
+        for (i, e) in ejercicios.iter_mut().enumerate() {
             e.creada_por = Some(propietario.id);
+            e.contenido = contenido_escribible(&e.contenido)
+                .map_err(|error| Error::valor(format!("Ejercicio {}, «{}»: {error}", i + 1, e.nombre)))?;
         }
         self.lecciones().crear_varias(ejercicios)
     }
@@ -123,6 +148,27 @@ pub trait GestionEjercicios: Send + Sync {
             _ => Err(Error::permiso("Funciones de IA no disponibles.")),
         }
     }
+}
+
+/// Contenido listo para guardar, o un error si tiene caracteres que no se
+/// pueden escribir con el teclado.
+fn contenido_escribible(contenido: &str) -> Resultado<String> {
+    match aviso_no_escribibles(contenido) {
+        Some(aviso) => Err(Error::valor(aviso)),
+        None => Ok(normalizar_contenido(contenido).trim().into()),
+    }
+}
+
+/// Explica qué caracteres del contenido no se pueden escribir, si los hay.
+pub fn aviso_no_escribibles(contenido: &str) -> Option<String> {
+    let raros = no_escribibles(contenido);
+    let lista: Vec<String> = raros.iter().take(10).map(char::to_string).collect();
+    (!raros.is_empty()).then(|| {
+        format!(
+            "El contenido tiene caracteres que no se pueden escribir con el teclado: {}. Quítalos o cámbialos.",
+            lista.join(" ")
+        )
+    })
 }
 
 fn validar(nombre: Option<&str>, contenido: Option<&str>, nivel: Option<i64>) -> Resultado<()> {
