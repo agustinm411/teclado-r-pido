@@ -19,6 +19,7 @@ popd
 if not exist dist mkdir dist
 copy /y ..\..\target\release\relieve.exe dist\Relieve.exe || exit /b 1
 copy /y ..\..\..\LICENSE dist\LICENSE.txt || exit /b 1
+copy /y ..\..\..\docs\manual-de-usuario.html dist\Manual.html || exit /b 1
 
 echo === Paso 2: generar el instalador con Inno Setup ===
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"

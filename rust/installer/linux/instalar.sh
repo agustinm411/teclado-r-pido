@@ -245,6 +245,11 @@ install -m 755 "$PROGRAMA" "$PREFIJO/relieve"
 if [[ -n "$TEXTO_LICENCIA" ]]; then
     install -m 644 "$TEXTO_LICENCIA" "$PREFIJO/LICENSE"
 fi
+for documento in "$RAIZ/../docs/manual-de-usuario.html" "$AQUI/manual-de-usuario.html"; do
+    if [[ -f "$documento" ]]; then
+        install -m 644 "$documento" "$PREFIJO/manual.html"
+    fi
+done
 
 # --- síntesis de voz ----------------------------------------------------------
 # En Linux la voz sale por espeak-ng (o espeak). Sin él la aplicación arranca
@@ -349,10 +354,25 @@ Terminal=false
 Categories=Education;Accessibility;
 FIN
 
+if [[ -f "$PREFIJO/manual.html" ]]; then
+    cat > "$CARPETA_APPS/relieve-manual.desktop" <<FIN
+[Desktop Entry]
+Type=Application
+Name=Manual de Relieve
+Comment=Manual de usuario de Relieve
+Exec=xdg-open "$PREFIJO/manual.html"
+Terminal=false
+Categories=Education;Accessibility;
+FIN
+fi
+
 echo
 echo "Instalación terminada."
 echo "  Programa:      $CARPETA_BIN/relieve"
 echo "  Configuración: $PREFIJO/config.ini"
+if [[ -f "$PREFIJO/manual.html" ]]; then
+    echo "  Manual:        $PREFIJO/manual.html"
+fi
 if [[ "$USO" == "personal" ]]; then
     echo "  Datos:         ~/.relieve/datos.db (SQLite)"
 else

@@ -157,7 +157,9 @@ institucional piden además los datos de conexión del servidor MariaDB. Despué
 piden el **dominio del servidor de IA**, que se deja en blanco si no se usarán
 las funciones de IA, y, si se indicó, la **licencia de IA** (opcional: se
 puede introducir luego desde el menú Opciones). Al reinstalar proponen el
-dominio y la licencia de IA anteriores.
+dominio y la licencia de IA anteriores. También instalan el **manual de
+usuario** en HTML, con su acceso en el menú. Tras cambiar el Markdown del manual,
+regenera el HTML con `docs/generar_manual.py`.
 
 - **Linux** — `rust/installer/linux/instalar.sh`. Interactivo, o desatendido con
   `--aceptar-licencia --uso personal|institucional` (`--ayuda` muestra todas las opciones). Copia el
