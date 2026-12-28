@@ -9,6 +9,8 @@ personaliza el profesor para cada alumno.
 Está escrita en Rust y usa los controles nativos del sistema. El código, la
 compilación y las pruebas se explican en [`rust/README.md`](rust/README.md).
 
+Para aprender a usarla, consulta el [manual de usuario](docs/manual-de-usuario.md).
+
 ## Síntesis de voz
 
 La voz sintética (SAPI 5 en Windows, espeak-ng en Linux) **dicta al usuario lo que debe escribir** antes y
