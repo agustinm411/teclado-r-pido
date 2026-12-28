@@ -170,7 +170,6 @@ impl ServicioActualizaciones {
 
     /// Versión publicada, si es posterior a la actual.
     pub fn buscar(&self) -> Resultado<Option<Actualizacion>> {
-        // La versión sin clave es la que se compila antes de crearla.
         let Some(clave) = &self.clave else {
             return Err(Error::valor("Esta copia de Relieve no puede buscar actualizaciones."));
         };
@@ -376,10 +375,9 @@ mod pruebas {
         assert!(numeros(VERSION_ACTUAL).is_some());
     }
 
-    /// Mientras no se cree la clave, el archivo está vacío.
     #[test]
     fn la_clave_publicada_es_valida() {
-        assert!(CLAVE_PUBLICA.trim().is_empty() || clave_de_pem(CLAVE_PUBLICA).is_some());
+        assert!(clave_de_pem(CLAVE_PUBLICA).is_some());
     }
 
     #[test]
