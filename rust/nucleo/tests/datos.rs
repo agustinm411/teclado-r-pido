@@ -323,6 +323,29 @@ fn sin_licencia_no_hay_ia() {
 }
 
 #[test]
+fn sin_dominio_no_hay_ia() {
+    for vacio in ["", "  "] {
+        let ia = ServicioIa::con_url(vacio, None, "x");
+        ia.establecer_licencia(Some("REL-PRUEBA"), None);
+        assert!(!ia.disponible());
+        assert!(ia.motivo_no_disponible().unwrap().contains("no están configuradas en este equipo"));
+        assert_eq!(ia.generar_ejercicio(1, "", "").unwrap_err().codigo(), "sin_servidor");
+        assert_eq!(ia.comprobar_licencia().unwrap_err().codigo(), "sin_servidor");
+    }
+}
+
+#[test]
+fn el_dominio_puede_ir_sin_https() {
+    for (escrito, url) in [
+        (" ia.prueba.com/ ", "https://ia.prueba.com"),
+        ("https://ia.prueba.com", "https://ia.prueba.com"),
+        ("http://127.0.0.1:8000", "http://127.0.0.1:8000"),
+    ] {
+        assert_eq!(ServicioIa::con_url(escrito, None, "x").url_servidor(), url);
+    }
+}
+
+#[test]
 fn peticiones_al_servidor() {
     let (url, recibidas) = servidor_falso(vec![
         (200, json!({"contenido": " \"fj jf 🚀 ffj\" ", "explicacion": "  Practicarás f y j. \n\n"}).to_string()),

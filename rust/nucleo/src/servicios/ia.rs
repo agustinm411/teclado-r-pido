@@ -8,8 +8,9 @@
 //! profesor. La ventana principal la fija al iniciar sesión. La variable
 //! `RELIEVE_LICENCIA` o la sección `[ia]` de `config.ini` dan una licencia por
 //! defecto, que recibe el primer profesor o autónomo que entre sin licencia.
-//! La dirección del servidor sale de `RELIEVE_IA_URL`, de `[ia] url` en
-//! `config.ini` o de [`URL_SERVIDOR_POR_DEFECTO`].
+//! La dirección del servidor sale de `RELIEVE_IA_URL` o de `[ia] url` en
+//! `config.ini`, que escriben los instaladores. Sin ella, la IA queda
+//! desactivada.
 //!
 //! Ahorro: las respuestas se guardan en una reserva persistente. Cuando una
 //! petición equivalente junta suficientes respuestas, se reutiliza una al azar
@@ -29,15 +30,14 @@ use crate::modelos::base_datos::leer_config;
 use crate::modelos::cache_ia::ModeloCacheIa;
 use crate::modelos::usuarios;
 
-/// Dirección pública del servidor de IA. Cámbiela aquí antes de generar los
-/// instaladores, o indíquela en config.ini.
-pub const URL_SERVIDOR_POR_DEFECTO: &str = "https://ia.relieve.example.com";
-
 /// La IA tarda unos segundos en generar.
 const TIEMPO_ESPERA: Duration = Duration::from_secs(60);
 
 const MENSAJE_SIN_LICENCIA: &str =
     "Falta la licencia de Relieve. Configúrala desde el menú Opciones, Licencia de Relieve.";
+
+const MENSAJE_SIN_SERVIDOR: &str = "Las funciones de inteligencia artificial no están configuradas en este equipo: \
+                                    falta el dominio del servidor.";
 
 /// Tamaño de la reserva por clave: al llenarse, se reutiliza en vez de llamar
 /// al servidor. La de motivación es mayor para que no se noten las
@@ -160,6 +160,13 @@ pub fn normalizar_licencia(licencia: &str) -> Option<String> {
     Some(usuarios::normalizar_licencia(licencia)).filter(|l| !l.is_empty())
 }
 
+/// Dirección del servidor a partir de lo escrito en la configuración, que puede
+/// ser solo el dominio: sin esquema se usa HTTPS. Vacía si no hay servidor.
+fn normalizar_url(texto: &str) -> String {
+    let url = texto.trim().trim_end_matches('/');
+    if url.is_empty() || url.contains("://") { url.into() } else { format!("https://{url}") }
+}
+
 /// Licencia que trae la instalación. No se usa directamente: se asigna al
 /// primer profesor o autónomo que inicie sesión sin licencia propia.
 pub fn licencia_por_defecto() -> Option<String> {
@@ -234,6 +241,7 @@ struct Licencia {
 /// Cliente del servidor de IA de Relieve.
 pub struct ServicioIa {
     agente: ureq::Agent,
+    /// Vacía si esta instalación no usa la IA.
     url: String,
     equipo_id: String,
     nombre_equipo: String,
@@ -248,9 +256,9 @@ impl ServicioIa {
     pub fn nuevo(cache: Option<ModeloCacheIa>, equipo_id: &str) -> Self {
         let url = std::env::var("RELIEVE_IA_URL")
             .ok()
-            .filter(|u| !u.is_empty())
-            .or_else(|| leer_config("ia").remove("url").filter(|u| !u.is_empty()))
-            .unwrap_or_else(|| URL_SERVIDOR_POR_DEFECTO.into());
+            .filter(|u| !u.trim().is_empty())
+            .or_else(|| leer_config("ia").remove("url"))
+            .unwrap_or_default();
         Self::con_url(&url, cache, equipo_id)
     }
 
@@ -265,7 +273,7 @@ impl ServicioIa {
         let equipo_id: String = equipo_id.split_whitespace().collect();
         ServicioIa {
             agente,
-            url: url.trim_end_matches('/').into(),
+            url: normalizar_url(url),
             equipo_id: if equipo_id.is_empty() { nuevo_id_equipo() } else { equipo_id },
             nombre_equipo: nombre_equipo(),
             licencia: Mutex::new(Licencia { clave: None, motivo_falta: MENSAJE_SIN_LICENCIA.into() }),
@@ -319,6 +327,9 @@ impl ServicioIa {
 
     /// Llama al servidor y devuelve el JSON. `datos` vacío hace un GET.
     fn peticion(&self, ruta: &str, datos: Option<Value>) -> Resultado<Value> {
+        if self.url.is_empty() {
+            return Err(Error::ia("sin_servidor", MENSAJE_SIN_SERVIDOR));
+        }
         let licencia = {
             let l = self.licencia.lock();
             l.clave.clone().ok_or_else(|| Error::ia("sin_licencia", l.motivo_falta.clone()))?
@@ -382,6 +393,9 @@ fn error_http(estado: u16, detalle: Value) -> Error {
 
 impl GeneradorIa for ServicioIa {
     fn motivo_no_disponible(&self) -> Option<String> {
+        if self.url.is_empty() {
+            return Some(MENSAJE_SIN_SERVIDOR.into());
+        }
         let l = self.licencia.lock();
         l.clave.is_none().then(|| l.motivo_falta.clone())
     }

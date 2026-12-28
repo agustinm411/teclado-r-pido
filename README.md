@@ -131,13 +131,14 @@ Relieve**; para los alumnos el menú está deshabilitado. Los instaladores
 pueden escribir una **licencia por defecto** en `config.ini` (también vale la
 variable de entorno `RELIEVE_LICENCIA`): la recibe automáticamente el primer
 profesor o autónomo que inicie sesión sin licencia propia, lo que basta en
-una instalación con un solo profesor. La dirección del servidor es
-`URL_SERVIDOR_POR_DEFECTO` en `rust/nucleo/src/servicios/ia.rs` (cámbiela antes de
-generar los instaladores), o bien `RELIEVE_IA_URL` o `config.ini`:
+una instalación con un solo profesor. El dominio del servidor lo piden los
+instaladores y se guarda en `config.ini` (también vale la variable de entorno
+`RELIEVE_IA_URL`). Sin dominio, las funciones de IA quedan desactivadas:
 
 ```ini
 [ia]
-url = https://ia.su-dominio.com   ; opcional: otro servidor
+; sin url no hay funciones de IA
+url = https://ia.su-dominio.com
 licencia = REL-XXXXX-XXXXX-XXXXX-XXXXX
 ```
 
@@ -147,14 +148,17 @@ petición, reutiliza una al azar sin gastar cuota, incluso sin conexión.
 
 ## Instaladores
 
-Ambos instaladores preguntan el **tipo de uso** (personal o institucional) y
+Ambos instaladores muestran la **licencia de uso** (GNU GPL v2), que hay que
+aceptar para continuar, y preguntan el **tipo de uso** (personal o institucional) y
 configuran el motor de base de datos según la respuesta; en el uso
 institucional piden además los datos de conexión del servidor MariaDB. Después
-piden la **licencia de Relieve** (opcional: se puede introducir luego desde
-el menú Opciones).
+piden el **dominio del servidor de IA**, que se deja en blanco si no se usarán
+las funciones de IA, y, si se indicó, la **licencia de IA** (opcional: se
+puede introducir luego desde el menú Opciones). Al reinstalar proponen el
+dominio y la licencia de IA anteriores.
 
 - **Linux** — `rust/installer/linux/instalar.sh`. Interactivo, o desatendido con
-  `--uso personal|institucional` (`--ayuda` muestra todas las opciones). Copia el
+  `--aceptar-licencia --uso personal|institucional` (`--ayuda` muestra todas las opciones). Copia el
   programa, escribe `config.ini`, prueba la conexión (institucional) y crea el
   lanzador y la entrada de menú.
 - **Windows** — `rust/installer/windows/construir.bat` genera el instalador con
