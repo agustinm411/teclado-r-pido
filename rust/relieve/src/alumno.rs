@@ -181,7 +181,7 @@ impl VistaAlumno {
         cuaderno.anadir(
             &ejercicios.panel,
             "Ejercicios",
-            "Lista de tus ejercicios. Botón Nuevo o Generar con IA para crear uno; Importar y Exportar para \
+            "Lista de tus ejercicios. Botón Nuevo para crear uno, a mano o con IA; Importar y Exportar para \
              compartirlos.",
             move || pagina.enfocar(),
         );

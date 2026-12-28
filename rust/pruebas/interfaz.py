@@ -284,7 +284,9 @@ def autonomo(licencia):
     # Ejercicios
     tecla("ctrl+3")
     time.sleep(0.4)
-    pulsar("Crear un ejercicio nuevo escribiendo")
+    comprobar("un solo botón crea ejercicios", len(buscar("Crear un ejercicio nuevo")) == 1
+              and not buscar("Generar"))
+    pulsar("Crear un ejercicio nuevo")
     esperar(lambda: tiene_foco("Nombre del ejercicio"))
     tecla("Return")
     comprobar("sin nombre, avisa", esperar(lambda: buscar("Escribe un nombre.")))
@@ -293,8 +295,8 @@ def autonomo(licencia):
     rellenar("Contenido del ejercicio", "¿él, año @?")
     pulsar("Aceptar")
     comprobar("se crea un ejercicio", esperar(lambda: "Nivel 1 — Tildes" in elementos("Lista de ejercicios")))
-    pulsar("Crear un ejercicio nuevo generando")
-    esperar(lambda: tiene_foco("Instrucciones del ejercicio"))
+    pulsar("Crear un ejercicio nuevo")
+    esperar(lambda: tiene_foco("Nombre del ejercicio"))
     pulsar("Generar el contenido")
     esperar(lambda: tiene_foco("Contenido del ejercicio"))
     comprobar("la IA rellena el editor", contenido(buscar("Contenido del ejercicio", "text")[0]) == "la casa del mar")
