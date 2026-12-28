@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["nucleo", "relieve", "servidor"]
+members = ["nucleo", "relieve"]
 
 [workspace.package]
 version = "2.1.0"

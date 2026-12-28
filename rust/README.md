@@ -11,7 +11,6 @@ nucleo/      Datos, reglas y servicios, sin interfaz
   src/controladores/  Permisos, práctica, ejercicios
   src/servicios/      Voz, cliente de IA, contraseñas, importar y exportar
 relieve/     Aplicación de escritorio (wxWidgets mediante wxDragon)
-servidor/    Servidor de IA (relieve-ia) y administración de licencias (admin)
 installer/   Instaladores de Linux y Windows
 pruebas/     Prueba automática de la interfaz
 ```
@@ -53,7 +52,7 @@ GitHub Actions compila y prueba las versiones de Windows y Linux con cada cambio
 ## Pruebas
 
 ```bash
-cargo test -p relieve-nucleo -p relieve-servidor
+cargo test -p relieve-nucleo
 ```
 
 Con `RELIEVE_PRUEBAS_MOTOR=mariadb` las del núcleo usan MariaDB, con los mismos
@@ -73,4 +72,4 @@ control de cada tipo, para revisarlos con un lector de pantalla.
 - **Windows con lector de pantalla**: falta usarla con NVDA y JAWS y oír la voz
   SAPI. El manejo de los diálogos solo se probó en Wine.
 - **Orca**: se comprobó lo que recibe el lector, no cómo lo lee.
-- **IA real**: se probó con una API de Anthropic de imitación.
+- **IA real**: se probó con un servidor de IA de imitación.

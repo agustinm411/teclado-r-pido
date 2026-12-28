@@ -46,11 +46,11 @@ jobs:
         shell: cmd
         run: call rust\installer\windows\construir.bat
 
-      - name: Pruebas del núcleo y del servidor
+      - name: Pruebas del núcleo
         working-directory: rust
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo test --locked -p relieve-nucleo -p relieve-servidor
+        run: cargo test --locked -p relieve-nucleo
 
       - name: La aplicación abre su ventana
         run: |

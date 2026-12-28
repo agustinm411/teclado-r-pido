@@ -102,8 +102,8 @@ aula.
 ## Inteligencia artificial y licencias
 
 Los ejercicios y mensajes generados con IA no salen de la aplicación hacia
-Anthropic, sino hacia el **servidor de IA de Relieve** (carpeta `rust/servidor/`),
-que es quien guarda la clave de la API, los prompts y el modelo. Así la clave
+Anthropic, sino hacia el **servidor de IA de Relieve**, que no está en este
+repositorio y es quien guarda la clave de la API, los prompts y el modelo. Así la clave
 nunca viaja con la aplicación ni se puede extraer de los instaladores.
 
 **La licencia es del profesor.** Cada profesor (y cada usuario autónomo)
@@ -125,8 +125,7 @@ cada ordenador es el suyo. Un profesor puede usar su licencia, por ejemplo,
 en el aula, en casa y en un portátil. El servidor valida la licencia,
 descuenta la cuota y rechaza las revocadas, caducadas, agotadas o usadas en
 más equipos de los permitidos, con un mensaje que la aplicación lee por voz.
-Las licencias se crean y administran en el servidor (véase
-`rust/servidor/README.md`).
+Las licencias se crean y administran en el servidor.
 
 El profesor introduce su licencia desde el menú **Opciones, Licencia de
 Relieve**; para los alumnos el menú está deshabilitado. Los instaladores

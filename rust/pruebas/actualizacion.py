@@ -62,7 +62,7 @@ def procesos():
 
 def main():
     entorno_base = CASA / "bin"
-    servidor_ia, entorno, _ = i.preparar()
+    entorno = i.preparar()
     # Como una cuenta normal, aunque la prueba corra como root: así el
     # instalador escribe en la carpeta personal, que es la de la prueba.
     (entorno_base / "id").write_text("#!/bin/sh\necho 1000\n")
@@ -151,7 +151,7 @@ def main():
         comprobar("y los usuarios", esperar(lambda: tiene_foco("Lista de lecciones disponibles")))
         comprobar("no dice errores", "Error" not in dicho())
     finally:
-        for proceso in (app, servidor_ia, gestor):
+        for proceso in (app, gestor):
             proceso.kill()
         for pid in procesos():
             subprocess.run(["kill", pid])

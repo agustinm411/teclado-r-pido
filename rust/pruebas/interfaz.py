@@ -2,7 +2,7 @@
 teclado (xdotool) y leyendo la pantalla con la API de los lectores (AT-SPI).
 
 Comprueba también lo que dice la voz, con un `espeak-ng` de imitación, y las
-funciones de IA, con el servidor real y una API de Anthropic de imitación.
+funciones de IA, con un servidor de imitación.
 
     sudo apt install xvfb openbox xdotool xclip at-spi2-core gir1.2-atspi-2.0 python3-gi
     cargo build
@@ -14,13 +14,12 @@ Los datos van a una carpeta temporal: no toca los del usuario.
 import json
 import os
 import re
-import socket
 import sqlite3
 import subprocess
 import tempfile
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import gi
@@ -148,25 +147,38 @@ def consulta(sql):
 # --- entorno -----------------------------------------------------------------------
 
 
-class AnthropicDeImitacion(BaseHTTPRequestHandler):
-    def do_POST(self):
-        peticion = json.loads(self.rfile.read(int(self.headers["content-length"])))
-        texto = "Vas muy bien."
-        if "format" in peticion["output_config"]:
-            texto = json.dumps({"contenido": "la casa del mar", "explicacion": "Vas a escribir sobre el mar."})
-        cuerpo = json.dumps({"content": [{"type": "text", "text": texto}], "stop_reason": "end_turn"}).encode()
-        self.send_response(200)
+LICENCIA = "REL-AAAAA-BBBBB-CCCCC-DDDDD"
+
+
+class ServidorIaDeImitacion(BaseHTTPRequestHandler):
+    """Responde como el servidor de IA de Relieve, siempre lo mismo."""
+
+    def responder(self, datos):
+        estado = 200
+        if self.headers["X-Licencia"] != LICENCIA or not self.headers["X-Equipo"]:
+            estado, datos = 401, {"error": "licencia_invalida", "mensaje": "La licencia de Relieve no es válida."}
+        cuerpo = json.dumps(datos).encode()
+        self.send_response(estado)
         self.send_header("content-length", str(len(cuerpo)))
         self.end_headers()
         self.wfile.write(cuerpo)
+
+    def do_GET(self):
+        self.responder({"cliente": "Escuela Ñandú", "cuota_mensual": 50, "usadas_mes": 0, "restantes_mes": 50,
+                        "caduca": "2099-01-31", "dias_restantes": 90, "aviso_caducidad": False, "equipos": 1,
+                        "max_equipos": 2})
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["content-length"]))
+        self.responder({"contenido": "la casa del mar", "explicacion": "Vas a escribir sobre el mar."}
+                       if self.path == "/v1/ejercicio" else {"mensaje": "Vas muy bien."})
 
     def log_message(self, *_):
         pass
 
 
 def preparar():
-    """Deja en marcha el servidor de IA y devuelve su proceso, el entorno y una
-    licencia."""
+    """Deja en marcha el servidor de IA y devuelve el entorno de la aplicación."""
     imitacion = CASA / "bin" / "espeak-ng"
     imitacion.parent.mkdir()
     imitacion.write_text(
@@ -177,26 +189,17 @@ def preparar():
         f'*) echo "[$*] $(cat)" >> {VOZ} ;; esac\n'
     )
     imitacion.chmod(0o755)
-    api = HTTPServer(("127.0.0.1", 0), AnthropicDeImitacion)
-    threading.Thread(target=api.serve_forever, daemon=True).start()
-    with socket.create_server(("127.0.0.1", 0)) as libre:
-        puerto = libre.getsockname()[1]
+    ia = ThreadingHTTPServer(("127.0.0.1", 0), ServidorIaDeImitacion)
+    threading.Thread(target=ia.serve_forever, daemon=True).start()
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("RELIEVE_")} | {
         "HOME": str(CASA),
         "PATH": f"{imitacion.parent}:{os.environ['PATH']}",
         "GTK_MODULES": "gail:atk-bridge",
         "LANG": "C.UTF-8",
-        "ANTHROPIC_API_KEY": "prueba",
-        "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{api.server_port}",
-        "RELIEVE_LICENCIAS_BD": str(CASA / "licencias.db"),
-        "RELIEVE_IA_URL": f"http://127.0.0.1:{puerto}",
+        "RELIEVE_IA_URL": f"http://127.0.0.1:{ia.server_port}",
         "RELIEVE_ACTUALIZACIONES_URL": "http://127.0.0.1:9",  # cerrado: no sale a Internet
     }
-    orden = [BINARIOS / "admin", "crear", "--cliente", "Escuela Ñandú", "--cuota", "50", "--equipos", "2", "--plan", "3m"]
-    alta = subprocess.run(orden, env=entorno, capture_output=True, text=True, check=True).stdout
-    servidor = subprocess.Popen([BINARIOS / "relieve-ia", "--host", "127.0.0.1", "--port", str(puerto)], env=entorno,
-                                stdout=subprocess.DEVNULL)
-    return servidor, entorno, re.search(r"REL-\S+", alta)[0]
+    return entorno
 
 
 def abrir(entorno):
@@ -208,7 +211,7 @@ def abrir(entorno):
 # --- recorridos ----------------------------------------------------------------------
 
 
-def autonomo(licencia):
+def autonomo():
     comprobar("la bienvenida se dicta", dice("Te damos la bienvenida a Relieve"))
     escribir("Ana")
     tecla("Tab")
@@ -236,7 +239,7 @@ def autonomo(licencia):
     tecla("F10", "Down", "Down", "Down")
     tecla("Return")
     esperar(lambda: tiene_foco("Escribe tu licencia"))
-    escribir(licencia)
+    escribir(LICENCIA)
     tecla("Return")
     esperar(lambda: buscar("Licencia válida, a nombre de Escuela Ñandú"))
     comprobar("la licencia se valida con el servidor", True)
@@ -508,15 +511,15 @@ def cerrar(app):
 
 def main():
     gestor = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
-    servidor, entorno, licencia = preparar()
+    entorno = preparar()
     app = abrir(entorno)
     try:
-        autonomo(licencia)
+        autonomo()
         profesor()
         alumno()
         cerrar(app)
     finally:
-        for proceso in (app, servidor, gestor):
+        for proceso in (app, gestor):
             proceso.kill()
     print(f"\n{'Todo bien' if not fallos else f'{fallos} fallos'}. Datos de la prueba: {CASA}")
     raise SystemExit(bool(fallos))
